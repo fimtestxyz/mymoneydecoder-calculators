@@ -143,6 +143,44 @@
     try { el.setSelectionRange(pos, pos); } catch (e) {}
   }
 
+  // Per-field clear (×): a small button inside a money/percent input that
+  // empties the field so the user can type their own number instead of
+  // the preset worked-example value. Type="number" fields (age) are
+  // skipped — their values are tiny, and the × would sit on top of the
+  // native spinner. The store key is removed, never written as 0.
+  function attachFieldClear(el, key, onChange) {
+    if (!el || el.type === 'number') return;
+    var parent = el.parentNode;
+    if (!parent || !document.createElement) return;
+    if (parent.classList && parent.classList.contains &&
+        parent.classList.contains('input-wrap')) return;
+    var wrap = document.createElement('span');
+    wrap.classList.add('input-wrap');
+    parent.insertBefore(wrap, el);
+    wrap.appendChild(el);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.classList.add('input-clear');
+    btn.setAttribute('aria-label', 'Clear this value');
+    btn.textContent = '×';
+    wrap.appendChild(btn);
+    function sync() {
+      if (wrap.classList && wrap.classList.toggle) {
+        wrap.classList.toggle('has-value', String(el.value || '') !== '');
+      }
+    }
+    btn.addEventListener('click', function () {
+      el.value = '';
+      remove(key);
+      sync();
+      if (onChange) onChange();
+      if (el.focus) el.focus();
+    });
+    el.addEventListener('input', sync);
+    el.addEventListener('blur', sync);
+    sync();
+  }
+
   // Reset a page's bound inputs to their HTML defaults (the value=
   // attributes), update the shared store to match, and recompute.
   // Fields with no default are emptied and their store key removed —
@@ -274,6 +312,7 @@
       if (onChange) onChange();
     });
     el.addEventListener('blur', function () { formatInputEl(el); });
+    attachFieldClear(el, key, onChange);
     return el;
   }
   function readNumber(id) {
@@ -424,6 +463,7 @@
     fmtSGD: fmtSGD, fmtNum: fmtNum, fmtPct: fmtPct, fmtYears: fmtYears,
     fmtInput: fmtInput, formatInputEl: formatInputEl, formatLive: formatLive,
     parseMoney: parseMoney, bindNumber: bindNumber, readNumber: readNumber,
+    attachFieldClear: attachFieldClear,
     clearPage: clearPage, DISCLAIMER: DISCLAIMER,
     buildSummaryText: buildSummaryText, downloadText: downloadText,
     copyText: copyText, showNote: showNote, wireExport: wireExport,

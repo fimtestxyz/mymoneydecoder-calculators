@@ -283,3 +283,158 @@ test('calculator pages call clearPage with their bindings', () => {
   const report = readFileSync(join(dir, 'report.html'), 'utf8');
   assert.ok(report.includes('data-clear-data'), 'report Clear must use the clearAll path');
 });
+
+// ---- per-field × clear ----------------------------------------------------
+// A small × inside each money/percent input empties that field so the user
+// can type their own number instead of the preset value. Needs a richer
+// DOM stub than the tests above: createElement, parent nodes, classList.
+function makeClassList() {
+  const set = new Set();
+  return {
+    add: (c) => set.add(c),
+    remove: (c) => set.delete(c),
+    toggle: (c, force) => {
+      if (force === undefined) { if (set.has(c)) set.delete(c); else set.add(c); }
+      else if (force) set.add(c); else set.delete(c);
+      return set.has(c);
+    },
+    contains: (c) => set.has(c),
+  };
+}
+
+function makeDomEl(tag) {
+  const listeners = {};
+  const el = {
+    tagName: tag,
+    children: [],
+    className: '',
+    classList: makeClassList(),
+    attributes: {},
+    textContent: '',
+    value: '',
+    type: 'text',
+    parentNode: null,
+    setAttribute: (k, v) => { el.attributes[k] = v; },
+    getAttribute: (k) => el.attributes[k],
+    appendChild: (child) => {
+      if (child.parentNode && child.parentNode.children) {
+        const i = child.parentNode.children.indexOf(child);
+        if (i >= 0) child.parentNode.children.splice(i, 1);
+      }
+      child.parentNode = el;
+      el.children.push(child);
+      return child;
+    },
+    insertBefore: (node, ref) => {
+      if (node.parentNode && node.parentNode.children) {
+        const i = node.parentNode.children.indexOf(node);
+        if (i >= 0) node.parentNode.children.splice(i, 1);
+      }
+      const at = ref ? el.children.indexOf(ref) : -1;
+      if (at >= 0) el.children.splice(at, 0, node);
+      else el.children.push(node);
+      node.parentNode = el;
+      return node;
+    },
+    addEventListener: (type, fn) => {
+      (listeners[type] = listeners[type] || []).push(fn);
+    },
+    fire: (type) => { (listeners[type] || []).forEach((fn) => fn()); },
+    _listeners: listeners,
+    focus: () => { el._focused = true; },
+  };
+  return el;
+}
+
+function makeDomField(value, opts) {
+  opts = opts || {};
+  const parent = makeDomEl('div');
+  const el = makeDomEl('input');
+  el.value = value;
+  el.type = opts.type || 'text';
+  el.defaultValue = opts.defaultValue !== undefined ? opts.defaultValue : value;
+  el.selectionStart = value ? value.length : 0;
+  el.selectionEnd = 0;
+  el.setSelectionRange = function (s, e) { el.selectionStart = s; el.selectionEnd = e; };
+  parent.appendChild(el);
+  return { parent, el };
+}
+
+function loadAppDom(elements) {
+  delete globalThis.MMDApp;
+  globalThis.sessionStorage = makeStorage();
+  globalThis.localStorage = makeStorage();
+  globalThis.document = {
+    addEventListener() {},
+    getElementById: (id) => elements[id] || null,
+    querySelectorAll: () => [],
+    createElement: (tag) => makeDomEl(tag),
+  };
+  const require = createRequire(import.meta.url);
+  delete require.cache[require.resolve('../app.js')];
+  require('../app.js');
+  return globalThis.MMDApp;
+}
+
+function fieldClearButton(field) {
+  const wrap = field.el.parentNode;
+  assert.ok(wrap, 'input must be wrapped');
+  assert.ok(wrap.classList.contains('input-wrap'), 'wrapper must have .input-wrap');
+  const btn = wrap.children.find((c) => c.tagName === 'button');
+  return { wrap, btn };
+}
+
+test('× button is attached inside money/percent inputs, shown only with a value', () => {
+  const { el } = makeDomField('60000');
+  const MMDApp = loadAppDom({ 'in-expenses': el });
+  MMDApp.bindNumber('in-expenses', 'annualExpenses', null);
+  const { wrap, btn } = fieldClearButton({ el });
+  assert.ok(btn, 'no × button attached');
+  assert.equal(btn.textContent, '×');
+  assert.equal(btn.type, 'button');
+  assert.equal(btn.getAttribute('aria-label'), 'Clear this value');
+  assert.ok(wrap.classList.contains('has-value'), '× must show for a pre-filled field');
+  el.value = '';
+  el.fire('input');
+  assert.ok(!wrap.classList.contains('has-value'), '× must hide once the field is empty');
+  el.value = '75000';
+  el.fire('input');
+  assert.ok(wrap.classList.contains('has-value'), '× must reappear when the user types');
+});
+
+test('clicking × empties the field, removes the store key (never 0), refocuses', () => {
+  const { el } = makeDomField('60000');
+  const MMDApp = loadAppDom({ 'in-expenses': el });
+  MMDApp.set('annualExpenses', 42000);
+  let recalcs = 0;
+  MMDApp.bindNumber('in-expenses', 'annualExpenses', () => { recalcs++; });
+  assert.equal(el.value, '42,000');
+  const { wrap, btn } = fieldClearButton({ el });
+  btn.fire('click');
+  assert.equal(el.value, '');
+  assert.equal(MMDApp.get('annualExpenses', null), null);
+  assert.ok(!wrap.classList.contains('has-value'));
+  assert.equal(recalcs, 1, 'recalc must run after clearing');
+  assert.ok(el._focused, 'field must be focused so the user can type straight away');
+  // The cleared field takes a new value normally.
+  el.value = '75000';
+  el.fire('input');
+  assert.equal(el.value, '75,000');
+  assert.equal(MMDApp.get('annualExpenses', null), 75000);
+});
+
+test('age (number-type) inputs get no × button', () => {
+  const { parent, el } = makeDomField('35', { type: 'number' });
+  const MMDApp = loadAppDom({ 'in-age': el });
+  MMDApp.bindNumber('in-age', 'age', null);
+  assert.equal(el.parentNode, parent, 'number input must not be re-wrapped');
+  assert.equal(parent.children.length, 1, 'no × button may be added to an age field');
+});
+
+test('styles.css defines the per-field × rules', () => {
+  const css = readFileSync(join(dir, 'styles.css'), 'utf8');
+  assert.ok(css.includes('.input-wrap'), 'missing .input-wrap');
+  assert.ok(css.includes('.input-clear'), 'missing .input-clear');
+  assert.ok(css.includes('.input-wrap.has-value .input-clear'), '× must show only with a value');
+  assert.ok(css.includes('padding-right: 36px'), 'input needs room for the ×');
+});
