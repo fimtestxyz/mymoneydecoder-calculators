@@ -20,7 +20,7 @@
         <button class="nav-link nav-drop-btn" type="button" data-nav-dropdown aria-expanded="false" aria-haspopup="true">Pillars <span class="chev" aria-hidden="true"></span></button>
         <div class="nav-panel" hidden>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-foundations"><span class="num">01</span><span class="t">Wealth Foundations</span></a>
-          <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-intelligence"><span class="num">02</span><span class="t">Wealth Intelligence</span></a>
+          <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-building"><span class="num">02</span><span class="t">Wealth Building</span></a>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/fire-and-freedom"><span class="num">03</span><span class="t">FIRE &amp; Freedom</span></a>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-optimisation"><span class="num">04</span><span class="t">Wealth Optimisation</span></a>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-preservation"><span class="num">05</span><span class="t">Wealth Preservation</span></a>
@@ -49,7 +49,7 @@
     <a class="nav-m-link" href="https://mymoneydecoder.com/">Home</a>
     <p class="nav-m-label">Pillars</p>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-foundations"><span class="num">01</span> Wealth Foundations</a>
-    <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-intelligence"><span class="num">02</span> Wealth Intelligence</a>
+    <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-building"><span class="num">02</span> Wealth Building</a>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/fire-and-freedom"><span class="num">03</span> FIRE &amp; Freedom</a>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-optimisation"><span class="num">04</span> Wealth Optimisation</a>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-preservation"><span class="num">05</span> Wealth Preservation</a>
@@ -77,16 +77,16 @@
     <section class="card">
       <p class="step-label">Step 1 — Your assets &amp; liabilities</p>
       <div class="input-row">
-        <div class="field"><label>Cash and deposits (S$)</label><input id="in-cash" type="number" min="0" step="1000" value="50000"></div>
-        <div class="field"><label>Stocks, ETFs, bonds &amp; funds (S$)</label><input id="in-investments" type="number" min="0" step="1000" value="200000"></div>
+        <div class="field"><label>Cash and deposits (S$)</label><input id="in-cash" type="text" inputmode="decimal" min="0" step="1000" value="50000"></div>
+        <div class="field"><label>Stocks, ETFs, bonds &amp; funds (S$)</label><input id="in-investments" type="text" inputmode="decimal" min="0" step="1000" value="200000"></div>
       </div>
       <div class="input-row">
-        <div class="field"><label>CPF balances (S$)</label><input id="in-cpf" type="number" min="0" step="1000" value="150000"></div>
-        <div class="field"><label>Property value (S$)</label><input id="in-property" type="number" min="0" step="1000" value="800000"></div>
+        <div class="field"><label>CPF balances (S$)</label><input id="in-cpf" type="text" inputmode="decimal" min="0" step="1000" value="150000"></div>
+        <div class="field"><label>Property value (S$)</label><input id="in-property" type="text" inputmode="decimal" min="0" step="1000" value="800000"></div>
       </div>
       <div class="input-row">
-        <div class="field"><label>Mortgage outstanding (S$)</label><input id="in-mortgage" type="number" min="0" step="1000" value="400000"></div>
-        <div class="field"><label>Other liabilities (S$)</label><input id="in-other" type="number" min="0" step="1000" value="20000"></div>
+        <div class="field"><label>Mortgage outstanding (S$)</label><input id="in-mortgage" type="text" inputmode="decimal" min="0" step="1000" value="400000"></div>
+        <div class="field"><label>Other liabilities (S$)</label><input id="in-other" type="text" inputmode="decimal" min="0" step="1000" value="20000"></div>
       </div>
     </section>
 
@@ -103,6 +103,13 @@
       </div>
       <h3>Wealth composition</h3>
       <div id="donut"></div>
+      <div class="action-row">
+        <button class="btn" id="export-download" type="button">Download summary</button>
+        <button class="btn secondary" id="export-copy" type="button">Copy summary</button>
+        <button class="btn quiet" id="clear-btn" type="button" title="Reset this calculator to its worked example">Clear</button>
+        <span class="action-note" id="action-note" role="status" aria-live="polite"></span>
+      </div>
+      <p class="privacy-note">Your numbers stay in your browser — nothing is sent anywhere.</p>
     </section>
 
     <section class="card">
@@ -132,7 +139,7 @@
   </div>
 
   <footer class="site-footer">
-    <p>MyMoneyDecoder calculators are educational planning tools, not financial, legal or tax advice.</p>
+    <p>These calculators are educational tools, not financial advice. Figures are estimates based on the assumptions you enter — consider speaking to a licensed adviser before acting on them.</p>
   </footer>
 </div>
 
@@ -167,9 +174,9 @@
     if (r.grossAssets <= 0) {
       insights.push(['', 'Enter your assets and liabilities to see insights.']);
     } else {
-      if (r.debtToAsset > 0.5) insights.push(['warn', 'High leverage: more than half your assets are funded by debt. Paying down the mortgage or other loans moves your net worth faster than investing the same dollar.']);
+      if (r.debtToAsset > 0.5) insights.push(['warn', 'High leverage: more than half your assets are funded by debt. Paying down debt is one way to lift net worth — whether it beats investing depends on interest rates and your situation.']);
       else if (r.debtToAsset > 0.3) insights.push(['', 'Moderate leverage: about a third of your assets are debt-funded. Keep an eye on interest costs if rates rise.']);
-      else insights.push(['good', 'Low leverage: under 30% of your assets are debt-funded — your balance sheet can absorb a shock.']);
+      else insights.push(['good', 'Low leverage: under 30% of your assets are debt-funded — your balance sheet has more room to absorb a shock.']);
       if (r.total > 0) {
         var invShare = r.investable / r.total;
         insights.push(['', 'Investable wealth is ' + MMDApp.fmtPct(invShare) + ' of your net worth — this is the part that can actually generate income and compound.']);
@@ -190,6 +197,51 @@
       var keys = ['cash', 'investments', 'cpf', 'propertyValue', 'mortgage', 'otherLiabilities'];
       MMDApp.bindNumber(id, keys[i], recalc);
     });
+  // Clear: back to this page's worked example, store and all.
+  var CLEAR_BINDINGS = [
+    { id: 'in-cash', key: 'cash' },
+    { id: 'in-investments', key: 'investments' },
+    { id: 'in-cpf', key: 'cpf' },
+    { id: 'in-property', key: 'propertyValue' },
+    { id: 'in-mortgage', key: 'mortgage' },
+    { id: 'in-other', key: 'otherLiabilities' }
+  ];
+  document.getElementById('clear-btn').addEventListener('click', function () {
+    MMDApp.clearPage(CLEAR_BINDINGS, recalc);
+    MMDApp.showNote('action-note', 'Cleared — back to the worked example ✓');
+  });
+  // Export: title, date and disclaimer are added by buildSummaryText.
+  function buildExport() {
+    var r = MMD.netWorth({
+      cash: MMDApp.readNumber('in-cash'),
+      investments: MMDApp.readNumber('in-investments'),
+      cpf: MMDApp.readNumber('in-cpf'),
+      property: MMDApp.readNumber('in-property'),
+      mortgage: MMDApp.readNumber('in-mortgage'),
+      otherLiabilities: MMDApp.readNumber('in-other')
+    });
+    var lines = [
+      'Your inputs:',
+      '- Cash and deposits: ' + MMDApp.fmtSGD(MMDApp.readNumber('in-cash')),
+      '- Stocks, ETFs, bonds & funds: ' + MMDApp.fmtSGD(MMDApp.readNumber('in-investments')),
+      '- CPF balances: ' + MMDApp.fmtSGD(MMDApp.readNumber('in-cpf')),
+      '- Property value: ' + MMDApp.fmtSGD(MMDApp.readNumber('in-property')),
+      '- Mortgage outstanding: ' + MMDApp.fmtSGD(MMDApp.readNumber('in-mortgage')),
+      '- Other liabilities: ' + MMDApp.fmtSGD(MMDApp.readNumber('in-other')),
+      '',
+      'Your results:',
+      '- Total net worth: ' + MMDApp.fmtSGD(r.total),
+      '- Investable net worth: ' + MMDApp.fmtSGD(r.investable),
+      '- Liquid assets: ' + MMDApp.fmtSGD(r.liquid),
+      '- Gross assets: ' + MMDApp.fmtSGD(r.grossAssets),
+      '- Total liabilities: ' + MMDApp.fmtSGD(r.liabilities),
+      '- Debt-to-asset ratio: ' + MMDApp.fmtPct(r.debtToAsset),
+      '',
+      'Assumptions: property at your estimate; CPF at your latest statement balance. Figures are a snapshot, not a valuation.'
+    ];
+    return { title: 'Net Worth Decoder', filename: 'My Net Worth — MyMoneyDecoder.txt', lines: lines };
+  }
+  MMDApp.wireExport(buildExport);
   recalc();
 })();
 </script>

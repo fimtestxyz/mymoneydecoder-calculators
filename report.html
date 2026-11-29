@@ -20,7 +20,7 @@
         <button class="nav-link nav-drop-btn" type="button" data-nav-dropdown aria-expanded="false" aria-haspopup="true">Pillars <span class="chev" aria-hidden="true"></span></button>
         <div class="nav-panel" hidden>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-foundations"><span class="num">01</span><span class="t">Wealth Foundations</span></a>
-          <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-intelligence"><span class="num">02</span><span class="t">Wealth Intelligence</span></a>
+          <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-building"><span class="num">02</span><span class="t">Wealth Building</span></a>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/fire-and-freedom"><span class="num">03</span><span class="t">FIRE &amp; Freedom</span></a>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-optimisation"><span class="num">04</span><span class="t">Wealth Optimisation</span></a>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-preservation"><span class="num">05</span><span class="t">Wealth Preservation</span></a>
@@ -49,7 +49,7 @@
     <a class="nav-m-link" href="https://mymoneydecoder.com/">Home</a>
     <p class="nav-m-label">Pillars</p>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-foundations"><span class="num">01</span> Wealth Foundations</a>
-    <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-intelligence"><span class="num">02</span> Wealth Intelligence</a>
+    <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-building"><span class="num">02</span> Wealth Building</a>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/fire-and-freedom"><span class="num">03</span> FIRE &amp; Freedom</a>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-optimisation"><span class="num">04</span> Wealth Optimisation</a>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-preservation"><span class="num">05</span> Wealth Preservation</a>
@@ -97,8 +97,13 @@
       <p class="step-label">What to do next</p>
       <h3>Next steps</h3>
       <div id="next-body"></div>
-      <p style="margin-top:14px"><button class="btn" id="copy-btn" type="button">Copy my summary</button>
-      <span class="small" id="copy-note"></span></p>
+      <div class="action-row">
+        <button class="btn" id="export-download" type="button">Download summary</button>
+        <button class="btn secondary" id="export-copy" type="button">Copy summary</button>
+        <button class="btn quiet" id="clear-btn" type="button" data-clear-data title="Clear all stored data and reset this report">Clear</button>
+        <span class="action-note" id="action-note" role="status" aria-live="polite"></span>
+      </div>
+      <p class="privacy-note">Your numbers stay in your browser — nothing is sent anywhere.</p>
     </section>
 
     <section class="card">
@@ -110,7 +115,7 @@
   </div>
 
   <footer class="site-footer">
-    <p>MyMoneyDecoder calculators are educational planning tools, not financial, legal or tax advice.</p>
+    <p>These calculators are educational tools, not financial advice. Figures are estimates based on the assumptions you enter — consider speaking to a licensed adviser before acting on them.</p>
   </footer>
 </div>
 
@@ -122,7 +127,6 @@
     var v = MMDApp.get(k, null);
     return v !== null && v !== undefined && v !== '' && Number(v) > 0;
   };
-  var summary = [];
 
   // Net worth
   if (has('cash') || has('investments') || has('cpf') || has('propertyValue')) {
@@ -136,10 +140,6 @@
       '<div class="result-grid"><div class="stat"><div class="k">Investable</div><div class="v">' + MMDApp.fmtSGD(nw.investable) + '</div></div>' +
       '<div class="stat"><div class="k">Liquid</div><div class="v">' + MMDApp.fmtSGD(nw.liquid) + '</div></div>' +
       '<div class="stat"><div class="k">Debt-to-asset</div><div class="v">' + MMDApp.fmtPct(nw.debtToAsset) + '</div></div></div>';
-    summary.push('Net worth: ' + MMDApp.fmtSGD(nw.total) +
-      ' (investable ' + MMDApp.fmtSGD(nw.investable) +
-      ', liquid ' + MMDApp.fmtSGD(nw.liquid) +
-      ', debt-to-asset ' + MMDApp.fmtPct(nw.debtToAsset) + ')');
   } else {
     document.getElementById('nw-body').innerHTML =
       '<p class="empty-note">No net-worth numbers yet.</p><p><a href="net-worth.html">Open the Net Worth Decoder →</a></p>';
@@ -161,8 +161,6 @@
       '<div class="result-grid"><div class="stat"><div class="k">Annual distributions</div><div class="v">' + MMDApp.fmtSGD(pi.annualDist) + '</div></div>' +
       '<div class="stat"><div class="k">Genuine annual income</div><div class="v">' + MMDApp.fmtSGD(pi.genuineAnnual) + '</div></div>' +
       '<div class="stat"><div class="k">Covers expenses</div><div class="v">' + cov + '</div></div></div>';
-    summary.push('Passive income: ' + MMDApp.fmtSGD(pi.genuineMonthly) + '/mo genuine (' +
-      MMDApp.fmtSGD(pi.genuineAnnual) + '/yr), covering ' + cov + ' of expenses');
   } else {
     document.getElementById('pi-body').innerHTML =
       '<p class="empty-note">No portfolio numbers yet.</p><p><a href="passive-income.html">Open the Passive Income Calculator →</a></p>';
@@ -192,37 +190,68 @@
       '<div class="result-grid"><div class="stat"><div class="k">There today</div><div class="v">' + MMDApp.fmtPct(pctThere, 0) + '</div></div>' +
       '<div class="stat"><div class="k">Earliest FIRE age</div><div class="v">' + (f.fireAge === null ? 'Not on this path' : 'Age ' + f.fireAge) + '</div></div>' +
       '<div class="stat"><div class="k">Freedom gap</div><div class="v">' + MMDApp.fmtSGD(f.freedomGap) + '</div></div></div>';
-    summary.push('FIRE number (' + (MODE_LABEL[fireMode] || 'Traditional FIRE') + '): ' + MMDApp.fmtSGD(f.fireNumber) + ' — ' +
-      MMDApp.fmtPct(pctThere, 0) + ' there, earliest age ' +
-      (f.fireAge === null ? 'not on current path' : f.fireAge) +
-      ', gap ' + MMDApp.fmtSGD(f.freedomGap));
   } else {
     document.getElementById('fire-body').innerHTML =
       '<p class="empty-note">No FIRE numbers yet — expenses and portfolio are needed.</p><p><a href="fire.html">Open the FIRE &amp; Freedom Planner →</a></p>';
   }
 
-  // Next steps
+  // Next steps — HTML for the page, plain text for the export.
   var next = [];
-  if (!has('cash') && !has('investments')) next.push('Start with the <a href="net-worth.html">Net Worth Decoder</a> — know where you stand first.');
-  else if (!has('portfolioValue') || !has('dividendYield')) next.push('Run the <a href="passive-income.html">Passive Income Calculator</a> to see what your investments pay you.');
-  else if (!has('annualExpenses')) next.push('Open the <a href="fire.html">FIRE Planner</a> and enter your annual expenses to find your FIRE number.');
-  else next.push('Your three live calculators are filled in. Next wave: Wealth Compounding, Mortgage vs Invest, and Career Freedom.');
+  var nextText = [];
+  if (!has('cash') && !has('investments')) {
+    next.push('Start with the <a href="net-worth.html">Net Worth Decoder</a> — know where you stand first.');
+    nextText.push('Start with the Net Worth Decoder — know where you stand first.');
+  } else if (!has('portfolioValue') || !has('dividendYield')) {
+    next.push('Run the <a href="passive-income.html">Passive Income Calculator</a> to see what your investments pay you.');
+    nextText.push('Run the Passive Income Calculator to see what your investments pay you.');
+  } else if (!has('annualExpenses')) {
+    next.push('Open the <a href="fire.html">FIRE Planner</a> and enter your annual expenses to find your FIRE number.');
+    nextText.push('Open the FIRE Planner and enter your annual expenses to find your FIRE number.');
+  } else {
+    next.push('Your three live calculators are filled in. Next wave: Wealth Compounding, Mortgage vs Invest, and Career Freedom.');
+    nextText.push('Your three live calculators are filled in. Next wave: Wealth Compounding, Mortgage vs Invest, and Career Freedom.');
+  }
   next.push('Take the <a href="assessment.html">Wealth Profile Assessment</a> any time your situation changes — it re-ranks the tools for you.');
+  nextText.push('Take the Wealth Profile Assessment any time your situation changes — it re-ranks the tools for you.');
   document.getElementById('next-body').innerHTML = next.map(function (n) {
     return '<p class="insight">' + n + '</p>';
   }).join('');
 
-  document.getElementById('copy-btn').addEventListener('click', function () {
-    var text = 'MyMoneyDecoder — My Wealth Report\n' + summary.join('\n');
-    var done = function () { document.getElementById('copy-note').textContent = 'Copied.'; };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function () {
-        document.getElementById('copy-note').textContent = 'Copy failed — select the text manually.';
-      });
-    } else {
-      document.getElementById('copy-note').textContent = 'Clipboard not available in this browser.';
-    }
-  });
+  // Export: title, date and disclaimer are added by buildSummaryText.
+  // nw / pi / f are the section results above (undefined when no data).
+  function buildExport() {
+    var lines = [];
+    if (typeof nw !== 'undefined' && nw) {
+      lines.push('Net worth: ' + MMDApp.fmtSGD(nw.total) +
+        ' (investable ' + MMDApp.fmtSGD(nw.investable) +
+        ', liquid ' + MMDApp.fmtSGD(nw.liquid) +
+        ', debt-to-asset ' + MMDApp.fmtPct(nw.debtToAsset) + ')');
+    } else lines.push('Net worth: no numbers entered yet.');
+    if (typeof pi !== 'undefined' && pi) {
+      var cov = pi.coverage === null ? '—' : MMDApp.fmtPct(pi.coverage, 0);
+      lines.push('Passive income: ' + MMDApp.fmtSGD(pi.genuineMonthly) + '/mo genuine (' +
+        MMDApp.fmtSGD(pi.genuineAnnual) + '/yr), covering ' + cov + ' of expenses');
+    } else lines.push('Passive income: no portfolio numbers entered yet.');
+    if (typeof f !== 'undefined' && f) {
+      var fireMode = MMDApp.get('fireMode', 'traditional');
+      var MODE_LABEL = { lean: 'Lean FIRE', coast: 'Coast FIRE', barista: 'Barista FIRE',
+        traditional: 'Traditional FIRE', fat: 'Fat FIRE', income: 'Income-based FIRE' };
+      lines.push('FIRE number (' + (MODE_LABEL[fireMode] || 'Traditional FIRE') + '): ' +
+        MMDApp.fmtSGD(f.fireNumber) + ' — ' + MMDApp.fmtPct(f.coverage, 0) +
+        ' there, earliest age ' +
+        (f.fireAge === null ? 'not on current path at these settings' : f.fireAge) +
+        ', gap ' + MMDApp.fmtSGD(f.freedomGap));
+    } else lines.push('FIRE: expenses and portfolio are needed.');
+    lines.push('', 'Next steps:');
+    nextText.forEach(function (n) { lines.push('- ' + n); });
+    lines.push('', 'Assumptions: withdrawal rate ' + MMDApp.get('withdrawalRate', 4) +
+      '%, real return ' + MMDApp.get('expectedReturn', 5) +
+      '%/yr, distribution yield ' + MMDApp.get('dividendYield', 0) +
+      '%, return of capital ' + MMDApp.get('rocPct', 0) +
+      '%. These are assumptions you entered, not forecasts.');
+    return { title: 'My Wealth Report', filename: 'My Wealth Report — MyMoneyDecoder.txt', lines: lines };
+  }
+  MMDApp.wireExport(buildExport);
 })();
 </script>
 </body>

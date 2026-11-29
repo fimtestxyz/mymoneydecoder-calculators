@@ -20,7 +20,7 @@
         <button class="nav-link nav-drop-btn" type="button" data-nav-dropdown aria-expanded="false" aria-haspopup="true">Pillars <span class="chev" aria-hidden="true"></span></button>
         <div class="nav-panel" hidden>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-foundations"><span class="num">01</span><span class="t">Wealth Foundations</span></a>
-          <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-intelligence"><span class="num">02</span><span class="t">Wealth Intelligence</span></a>
+          <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-building"><span class="num">02</span><span class="t">Wealth Building</span></a>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/fire-and-freedom"><span class="num">03</span><span class="t">FIRE &amp; Freedom</span></a>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-optimisation"><span class="num">04</span><span class="t">Wealth Optimisation</span></a>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-preservation"><span class="num">05</span><span class="t">Wealth Preservation</span></a>
@@ -49,7 +49,7 @@
     <a class="nav-m-link" href="https://mymoneydecoder.com/">Home</a>
     <p class="nav-m-label">Pillars</p>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-foundations"><span class="num">01</span> Wealth Foundations</a>
-    <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-intelligence"><span class="num">02</span> Wealth Intelligence</a>
+    <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-building"><span class="num">02</span> Wealth Building</a>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/fire-and-freedom"><span class="num">03</span> FIRE &amp; Freedom</a>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-optimisation"><span class="num">04</span> Wealth Optimisation</a>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-preservation"><span class="num">05</span> Wealth Preservation</a>
@@ -88,22 +88,22 @@
       <p class="step-label">Step 2 — Your numbers</p>
       <div class="input-row">
         <div class="field"><label>Current age</label><input id="in-age" type="number" min="18" max="80" step="1" value="35"></div>
-        <div class="field"><label>Annual expenses (S$) <span class="hint">what your lifestyle costs in a year</span></label><input id="in-expenses" type="number" min="0" step="1000" value="60000"></div>
+        <div class="field"><label>Annual expenses (S$) <span class="hint">what your lifestyle costs in a year</span></label><input id="in-expenses" type="text" inputmode="decimal" min="0" step="1000" value="60000"></div>
       </div>
       <div class="input-row">
-        <div class="field"><label>Current investable portfolio (S$)</label><input id="in-portfolio" type="number" min="0" step="10000" value="500000"></div>
-        <div class="field"><label>Monthly savings (S$)</label><input id="in-savings" type="number" min="0" step="100" value="3000"></div>
+        <div class="field"><label>Current investable portfolio (S$)</label><input id="in-portfolio" type="text" inputmode="decimal" min="0" step="10000" value="500000"></div>
+        <div class="field"><label>Monthly savings (S$)</label><input id="in-savings" type="text" inputmode="decimal" min="0" step="100" value="3000"></div>
       </div>
       <div class="input-row">
-        <div class="field"><label>Expected real return (%/yr) <span class="hint">after inflation</span></label><input id="in-return" type="number" min="-5" max="15" step="0.5" value="5"></div>
+        <div class="field"><label>Real return assumption (%/yr) <span class="hint">your assumption, after inflation — change it to test the plan</span></label><input id="in-return" type="text" inputmode="decimal" min="-5" max="15" step="0.5" value="5"></div>
         <div class="field" id="field-target-age" hidden><label>Target retirement age <span class="hint">for Coast FIRE</span></label><input id="in-target-age" type="number" min="30" max="80" step="1" value="60"></div>
-        <div class="field" id="field-parttime" hidden><label>Part-time income (S$/mo) <span class="hint">for Barista FIRE</span></label><input id="in-parttime" type="number" min="0" step="100" value="2000"></div>
-        <div class="field" id="field-target-income" hidden><label>Target monthly passive income (S$) <span class="hint">for Income-based FIRE</span></label><input id="in-target-income" type="number" min="0" step="500" value="5000"></div>
+        <div class="field" id="field-parttime" hidden><label>Part-time income (S$/mo) <span class="hint">for Barista FIRE</span></label><input id="in-parttime" type="text" inputmode="decimal" min="0" step="100" value="2000"></div>
+        <div class="field" id="field-target-income" hidden><label>Target monthly passive income (S$) <span class="hint">for Income-based FIRE</span></label><input id="in-target-income" type="text" inputmode="decimal" min="0" step="500" value="5000"></div>
       </div>
       <button class="advanced-toggle" id="adv-toggle" type="button">+ Advanced assumptions</button>
       <div id="advanced" hidden>
         <div class="input-row">
-          <div class="field"><label>Withdrawal rate (%) <span class="hint">the 4% rule is the default</span></label><input id="in-wr" type="number" min="1" max="10" step="0.25" value="4"></div>
+          <div class="field"><label>Withdrawal rate (%) <span class="hint">the 4% rule is the default</span></label><input id="in-wr" type="text" inputmode="decimal" min="1" max="10" step="0.25" value="4"></div>
         </div>
       </div>
     </section>
@@ -122,6 +122,13 @@
       <h3>Your path to FIRE</h3>
       <div id="chart"></div>
       <p class="chart-note" id="chart-note"></p>
+      <div class="action-row">
+        <button class="btn" id="export-download" type="button">Download summary</button>
+        <button class="btn secondary" id="export-copy" type="button">Copy summary</button>
+        <button class="btn quiet" id="clear-btn" type="button" title="Reset this calculator to its worked example">Clear</button>
+        <span class="action-note" id="action-note" role="status" aria-live="polite"></span>
+      </div>
+      <p class="privacy-note">Your numbers stay in your browser — nothing is sent anywhere.</p>
     </section>
 
     <section class="card">
@@ -142,7 +149,8 @@
       <strong>Income-based FIRE</strong> replaces expenses with the monthly passive
       income you want. <strong>Portfolio longevity</strong> simulates withdrawing
       your expenses every year from the portfolio at the same return. Returns
-      are assumed constant and after inflation — real markets are lumpier.</p>
+      are assumptions you enter, not forecasts; they are assumed constant and
+      after inflation — real markets are lumpier.</p>
     </section>
 
     <section class="card">
@@ -156,7 +164,7 @@
   </div>
 
   <footer class="site-footer">
-    <p>MyMoneyDecoder calculators are educational planning tools, not financial, legal or tax advice.</p>
+    <p>These calculators are educational tools, not financial advice. Figures are estimates based on the assumptions you enter — consider speaking to a licensed adviser before acting on them.</p>
   </footer>
 </div>
 
@@ -216,21 +224,21 @@
     });
     document.getElementById('chart-note').textContent =
       r.fireAge !== null
-        ? 'Portfolio value by year. You cross your FIRE number in ' + r.yearsToFire + ' years.'
-        : 'Portfolio value by year. At this savings rate and return, your portfolio does not reach the FIRE number within 40 years — raise savings, raise returns, or lower the target.';
+        ? 'Portfolio value by year. The projection reaches your FIRE number in ' + r.yearsToFire + ' years at these settings.'
+        : 'Portfolio value by year. At these settings your portfolio does not reach the FIRE number within 40 years — try different savings, return, or target assumptions to see what changes.';
     var insights = [];
-    if (r.coverage >= 1) insights.push(['good', 'You are already there: your portfolio at a ' + MMDApp.readNumber('in-wr') + '% withdrawal rate covers your expenses. The question now is preservation, not accumulation.']);
+    if (r.coverage >= 1) insights.push(['good', 'Your portfolio covers your expenses at a ' + MMDApp.readNumber('in-wr') + '% withdrawal rate, based on the assumptions above.']);
     else {
       insights.push(['', 'Your portfolio covers ' + MMDApp.fmtPct(r.coverage, 0) + ' of your expenses today. The freedom gap is ' + MMDApp.fmtSGD(r.freedomGap) + '.']);
-      if (r.fireAge !== null) insights.push(['good', 'At S$' + MMDApp.fmtNum(MMDApp.readNumber('in-savings')) + '/month and ' + MMDApp.readNumber('in-return') + '% real return, you reach FIRE at age ' + r.fireAge + '.']);
+      if (r.fireAge !== null) insights.push(['good', 'At S$' + MMDApp.fmtNum(MMDApp.readNumber('in-savings')) + '/month and a ' + MMDApp.readNumber('in-return') + '% real-return assumption, the projection reaches the FIRE number at age ' + r.fireAge + '.']);
     }
     if (mode === 'coast') {
       var have = MMDApp.readNumber('in-portfolio');
-      if (have >= r.coastNumber) insights.push(['good', 'You have already coasted: your ' + MMDApp.fmtSGD(have) + ' exceeds the coast number of ' + MMDApp.fmtSGD(r.coastNumber) + ' — compounding alone gets you to FIRE by age ' + r.targetAge + '.']);
+      if (have >= r.coastNumber) insights.push(['good', 'At these settings, you have already coasted: your ' + MMDApp.fmtSGD(have) + ' is above the coast number of ' + MMDApp.fmtSGD(r.coastNumber) + ' — compounding alone reaches FIRE by age ' + r.targetAge + '.']);
       else insights.push(['', 'Your coast number is ' + MMDApp.fmtSGD(r.coastNumber) + ' — that is what you need today for compounding alone to reach FIRE by age ' + r.targetAge + '. You are ' + MMDApp.fmtSGD(r.coastNumber - have) + ' short.']);
     }
     if (r.longevityYears < 30) insights.push(['warn', 'If you stopped working today, your portfolio would last about ' + r.longevityYears + ' years at current spending — sequence-of-returns risk matters most in the first decade.']);
-    else if (r.longevityYears >= 100) insights.push(['good', 'At this withdrawal rate and return, your portfolio is effectively perpetual — it funds your spending indefinitely.']);
+    else if (r.longevityYears >= 100) insights.push(['good', 'At these settings, the projection shows your portfolio funding your spending indefinitely — that assumes the return you entered holds every year, which real markets do not.']);
     document.getElementById('insights').innerHTML = insights.map(function (x) {
       return '<p class="insight ' + x[0] + '">' + x[1] + '</p>';
     }).join('');
@@ -257,6 +265,71 @@
     adv.hidden = !adv.hidden;
     this.textContent = adv.hidden ? '+ Advanced assumptions' : '− Advanced assumptions';
   });
+  // Clear: back to this page's worked example, store and all. Mode resets
+  // to Traditional, the page default.
+  var CLEAR_BINDINGS = [
+    { id: 'in-age', key: 'age' },
+    { id: 'in-expenses', key: 'annualExpenses' },
+    { id: 'in-portfolio', key: 'portfolioValue' },
+    { id: 'in-savings', key: 'monthlySavings' },
+    { id: 'in-return', key: 'expectedReturn' },
+    { id: 'in-target-age', key: 'targetAge' },
+    { id: 'in-parttime', key: 'partTimeMonthly' },
+    { id: 'in-target-income', key: 'targetMonthlyIncome' },
+    { id: 'in-wr', key: 'withdrawalRate' }
+  ];
+  document.getElementById('clear-btn').addEventListener('click', function () {
+    mode = 'traditional';
+    MMDApp.set('fireMode', mode);
+    applyMode();
+    MMDApp.clearPage(CLEAR_BINDINGS, recalc);
+    MMDApp.showNote('action-note', 'Cleared — back to the worked example ✓');
+  });
+  // Export: title, date and disclaimer are added by buildSummaryText.
+  var MODE_LABEL = { lean: 'Lean FIRE', coast: 'Coast FIRE', barista: 'Barista FIRE',
+    traditional: 'Traditional FIRE', fat: 'Fat FIRE', income: 'Income-based FIRE' };
+  function buildExport() {
+    var r = MMD.firePlan({
+      age: MMDApp.readNumber('in-age'),
+      targetAge: MMDApp.readNumber('in-target-age'),
+      annualExpenses: MMDApp.readNumber('in-expenses'),
+      portfolio: MMDApp.readNumber('in-portfolio'),
+      monthlySavings: MMDApp.readNumber('in-savings'),
+      realReturnPct: MMDApp.readNumber('in-return'),
+      withdrawalRatePct: MMDApp.readNumber('in-wr'),
+      mode: mode,
+      partTimeMonthly: MMDApp.readNumber('in-parttime'),
+      targetMonthlyIncome: MMDApp.readNumber('in-target-income')
+    });
+    var lines = [
+      'Mode: ' + (MODE_LABEL[mode] || 'Traditional FIRE'),
+      '',
+      'Your inputs:',
+      '- Current age: ' + MMDApp.readNumber('in-age'),
+      '- Annual expenses: ' + MMDApp.fmtSGD(MMDApp.readNumber('in-expenses')),
+      '- Current investable portfolio: ' + MMDApp.fmtSGD(MMDApp.readNumber('in-portfolio')),
+      '- Monthly savings: ' + MMDApp.fmtSGD(MMDApp.readNumber('in-savings')),
+      '- Real return assumption: ' + MMDApp.readNumber('in-return') + '%/yr (after inflation)',
+      '- Withdrawal rate: ' + MMDApp.readNumber('in-wr') + '%'
+    ];
+    if (mode === 'coast') lines.push('- Target retirement age: ' + MMDApp.readNumber('in-target-age'));
+    if (mode === 'barista') lines.push('- Part-time income: ' + MMDApp.fmtSGD(MMDApp.readNumber('in-parttime')) + '/mo');
+    if (mode === 'income') lines.push('- Target monthly passive income: ' + MMDApp.fmtSGD(MMDApp.readNumber('in-target-income')));
+    lines.push(
+      '',
+      'Your results:',
+      '- FIRE number: ' + MMDApp.fmtSGD(r.fireNumber),
+      '- Earliest FIRE age: ' + (r.fireAge === null ? 'Not on this path at these settings' : 'Age ' + r.fireAge + ' (' + r.yearsToFire + ' years)'),
+      '- Freedom gap: ' + MMDApp.fmtSGD(r.freedomGap),
+      '- Passive income coverage: ' + MMDApp.fmtPct(r.coverage, 0),
+      '- Portfolio longevity: ' + MMDApp.fmtYears(r.longevityYears),
+      '- Coast number (by target age): ' + MMDApp.fmtSGD(r.coastNumber),
+      '',
+      'Assumptions: the projection assumes the return, savings and withdrawal rate you entered stay constant. Change any assumption to see how the picture changes.'
+    );
+    return { title: 'FIRE & Freedom Planner', filename: 'My FIRE Plan — MyMoneyDecoder.txt', lines: lines };
+  }
+  MMDApp.wireExport(buildExport);
   applyMode();
   recalc();
 })();

@@ -49,6 +49,12 @@
     memory[key] = value;
     persist();
   }
+  // Remove a key entirely (never write 0 for an empty field — a 0 would
+  // wipe a value another calculator stored).
+  function remove(key) {
+    delete memory[key];
+    persist();
+  }
   function clearAll() {
     memory = {};
     try {
@@ -87,6 +93,158 @@
     return Number.isFinite(n) ? n : 0;
   }
 
+  // The one disclaimer, used in every page footer and every export.
+  var DISCLAIMER = 'These calculators are educational tools, not financial advice. ' +
+    'Figures are estimates based on the assumptions you enter — consider speaking ' +
+    'to a licensed adviser before acting on them.';
+
+  // ---- input display formatting -----------------------------------------
+  // fmtInput: thousands separators for display, e.g. 1250000 -> "1,250,000".
+  // String-based so decimals survive untouched ("5.5" stays "5.5", "5."
+  // stays "5.") and empty / partial input is never mangled.
+  function fmtInput(v) {
+    if (v === null || v === undefined) return '';
+    var s = String(v).replace(/,/g, '').trim();
+    if (s === '' || s === '-' || s === '.' || s === '-.') return s;
+    var m = s.match(/^(-?)(\d*)(?:\.(\d*))?$/);
+    if (!m) return s;
+    var intPart = m[2].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return m[1] + intPart + (m[3] !== undefined ? '.' + m[3] : '');
+  }
+  // Canonicalise one field's display: strip anything that is not part of
+  // a number, then group the integer part. type="number" fields (age)
+  // are left alone — the browser cannot display commas in them.
+  function formatInputEl(el) {
+    if (!el || el.type === 'number') return;
+    var v = String(el.value || '');
+    if (v === '') return;
+    el.value = fmtInput(v.replace(/[^0-9.\-]/g, ''));
+  }
+  // Live formatting with caret preservation: reformat as the user types
+  // and put the caret back after the same count of typed characters, so
+  // editing in the middle of a number does not jump to the end.
+  function formatLive(el) {
+    if (!el || el.type === 'number') return;
+    var oldVal = String(el.value || '');
+    if (oldVal === '') return;
+    var start = (typeof el.selectionStart === 'number')
+      ? el.selectionStart : oldVal.length;
+    var clean = oldVal.replace(/[^0-9.\-]/g, '');
+    var before = oldVal.slice(0, start).replace(/[^0-9.\-]/g, '');
+    var charsBefore = before.length;
+    var newVal = fmtInput(clean);
+    if (newVal === oldVal) return;
+    el.value = newVal;
+    var pos = 0, seen = 0;
+    while (pos < newVal.length && seen < charsBefore) {
+      if (newVal[pos] !== ',') seen++;
+      pos++;
+    }
+    try { el.setSelectionRange(pos, pos); } catch (e) {}
+  }
+
+  // Reset a page's bound inputs to their HTML defaults (the value=
+  // attributes), update the shared store to match, and recompute.
+  // Fields with no default are emptied and their store key removed —
+  // never saved as 0, so another calculator's value is not wiped and a
+  // cleared value is not resurrected by another page's pre-fill.
+  function clearPage(bindings, onChange) {
+    bindings.forEach(function (b) {
+      var el = document.getElementById(b.id);
+      if (!el) return;
+      var def = (el.defaultValue !== undefined && el.defaultValue !== null)
+        ? String(el.defaultValue) : '';
+      el.value = def;
+      formatInputEl(el);
+      if (def !== '') set(b.key, parseMoney(def));
+      else remove(b.key);
+    });
+    if (onChange) onChange();
+  }
+
+  // ---- export ------------------------------------------------------------
+  // One shared shape for every downloadable / copyable summary.
+  function buildSummaryText(title, lines) {
+    var date = new Date().toLocaleDateString('en-SG', {
+      day: 'numeric', month: 'long', year: 'numeric' });
+    return 'MyMoneyDecoder — ' + title + '\n' + date + '\n\n' +
+      lines.join('\n') + '\n\n---\n' + DISCLAIMER;
+  }
+  // Plain static-page download: build the text in JS, Blob + temp anchor.
+  function downloadText(filename, text) {
+    try {
+      if (typeof Blob === 'undefined') return false;
+      if (typeof window === 'undefined' || !document ||
+        !document.createElement || !document.body) return false;
+      var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      var url = window.URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { window.URL.revokeObjectURL(url); }, 500);
+      return true;
+    } catch (e) { return false; }
+  }
+  function copyText(text) {
+    if (typeof navigator !== 'undefined' && navigator.clipboard &&
+      navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(
+        function () { return true; }, function () { return false; });
+    }
+    try {
+      if (typeof document === 'undefined' || !document.createElement ||
+        !document.body) return Promise.resolve(false);
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return Promise.resolve(!!ok);
+    } catch (e) { return Promise.resolve(false); }
+  }
+  // Small inline confirmation next to the actions (no alert()).
+  function showNote(el, msg, isError) {
+    var node = typeof el === 'string' ? document.getElementById(el) : el;
+    if (!node) return;
+    node.textContent = msg;
+    if (node.classList) node.classList.toggle('error', !!isError);
+    if (showNote._t) clearTimeout(showNote._t);
+    showNote._t = setTimeout(function () {
+      node.textContent = '';
+      if (node.classList) node.classList.remove('error');
+    }, 3500);
+  }
+  // Wire a page's Download / Copy buttons to a builder that returns
+  // { title, filename, lines }. buildExport runs on every click, so the
+  // summary always reflects the numbers on screen right now.
+  function wireExport(buildExport) {
+    var dl = document.getElementById('export-download');
+    var cp = document.getElementById('export-copy');
+    var note = document.getElementById('action-note');
+    if (dl) dl.addEventListener('click', function () {
+      var ex = buildExport();
+      if (!ex) return;
+      var text = buildSummaryText(ex.title, ex.lines);
+      if (downloadText(ex.filename, text)) showNote(note, 'Downloaded ✓');
+      else showNote(note, 'Download did not start — try Copy instead.', true);
+    });
+    if (cp) cp.addEventListener('click', function () {
+      var ex = buildExport();
+      if (!ex) return;
+      var text = buildSummaryText(ex.title, ex.lines);
+      copyText(text).then(function (ok) {
+        showNote(note, ok ? 'Copied ✓' : 'Copy failed — select the text manually.', !ok);
+      });
+    });
+  }
+
   // ---- input binding -----------------------------------------------------
   // Wire a number input to the store: pre-fill from store, save on change,
   // and call onChange() after every edit.
@@ -97,6 +255,10 @@
     if (stored !== null && stored !== undefined && stored !== '') {
       el.value = stored;
     }
+    // Show thousands separators in the field (money/percent inputs are
+    // type="text"; type="number" fields such as age are left alone).
+    // parseMoney strips commas, so the store still gets the raw number.
+    formatInputEl(el);
     // Save what the calculator shows right now (stored value, or the
     // page default) so the shared model reflects it even before the user
     // types. Without this the Wealth Report says "no numbers yet" for a
@@ -108,8 +270,10 @@
     }
     el.addEventListener('input', function () {
       set(key, parseMoney(el.value));
+      formatLive(el);
       if (onChange) onChange();
     });
+    el.addEventListener('blur', function () { formatInputEl(el); });
     return el;
   }
   function readNumber(id) {
@@ -255,9 +419,13 @@
     initNav();
   });
 
-  root.MMDApp = { get: get, set: set, clearAll: clearAll,
+  root.MMDApp = { get: get, set: set, remove: remove, clearAll: clearAll,
     isConsented: isConsented, setConsent: setConsent,
     fmtSGD: fmtSGD, fmtNum: fmtNum, fmtPct: fmtPct, fmtYears: fmtYears,
+    fmtInput: fmtInput, formatInputEl: formatInputEl, formatLive: formatLive,
     parseMoney: parseMoney, bindNumber: bindNumber, readNumber: readNumber,
+    clearPage: clearPage, DISCLAIMER: DISCLAIMER,
+    buildSummaryText: buildSummaryText, downloadText: downloadText,
+    copyText: copyText, showNote: showNote, wireExport: wireExport,
     donut: donut, barRows: barRows, lineChart: lineChart };
 })(typeof window !== 'undefined' ? window : globalThis);

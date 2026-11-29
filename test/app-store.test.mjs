@@ -55,7 +55,7 @@ test('bindNumber pre-fills from the store and keeps it', () => {
   const MMDApp = loadApp({ 'in-expenses': el });
   MMDApp.set('annualExpenses', 42000);
   MMDApp.bindNumber('in-expenses', 'annualExpenses', null);
-  assert.equal(el.value, 42000);
+  assert.equal(el.value, '42,000');
   assert.equal(MMDApp.get('annualExpenses', null), 42000);
 });
 

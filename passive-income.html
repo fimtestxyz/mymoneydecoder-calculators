@@ -20,7 +20,7 @@
         <button class="nav-link nav-drop-btn" type="button" data-nav-dropdown aria-expanded="false" aria-haspopup="true">Pillars <span class="chev" aria-hidden="true"></span></button>
         <div class="nav-panel" hidden>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-foundations"><span class="num">01</span><span class="t">Wealth Foundations</span></a>
-          <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-intelligence"><span class="num">02</span><span class="t">Wealth Intelligence</span></a>
+          <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-building"><span class="num">02</span><span class="t">Wealth Building</span></a>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/fire-and-freedom"><span class="num">03</span><span class="t">FIRE &amp; Freedom</span></a>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-optimisation"><span class="num">04</span><span class="t">Wealth Optimisation</span></a>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-preservation"><span class="num">05</span><span class="t">Wealth Preservation</span></a>
@@ -49,7 +49,7 @@
     <a class="nav-m-link" href="https://mymoneydecoder.com/">Home</a>
     <p class="nav-m-label">Pillars</p>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-foundations"><span class="num">01</span> Wealth Foundations</a>
-    <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-intelligence"><span class="num">02</span> Wealth Intelligence</a>
+    <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-building"><span class="num">02</span> Wealth Building</a>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/fire-and-freedom"><span class="num">03</span> FIRE &amp; Freedom</a>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-optimisation"><span class="num">04</span> Wealth Optimisation</a>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-preservation"><span class="num">05</span> Wealth Preservation</a>
@@ -77,26 +77,28 @@
     <section class="card">
       <p class="step-label">Step 1 — Your portfolio</p>
       <div class="input-row">
-        <div class="field"><label>Portfolio value (S$)</label><input id="in-portfolio" type="number" min="0" step="10000" value="2000000"></div>
-        <div class="field"><label>Expected annual distribution yield (%) <span class="hint">cash paid out per year, as % of portfolio</span></label><input id="in-yield" type="number" min="0" max="30" step="0.1" value="8"></div>
+        <div class="field"><label>Portfolio value (S$)</label><input id="in-portfolio" type="text" inputmode="decimal" min="0" step="10000" value="2000000"></div>
+        <div class="field"><label>Expected annual distribution yield (%) <span class="hint">cash paid out per year, as % of portfolio</span></label><input id="in-yield" type="text" inputmode="decimal" min="0" max="30" step="0.1" value="8"></div>
       </div>
       <p class="step-label">Step 2 — Your income assumptions</p>
       <div class="input-row">
-        <div class="field"><label>Return of capital (%) <span class="hint">share of distributions that is your own capital coming back, not genuine income</span></label><input id="in-roc" type="number" min="0" max="100" step="1" value="0"></div>
-        <div class="field"><label>Reinvestment (%) <span class="hint">share of distributions you reinvest instead of spending</span></label><input id="in-reinvest" type="number" min="0" max="100" step="5" value="0"></div>
+        <div class="field"><label>Return of capital (%) <span class="hint">share of distributions that is your own capital coming back, not genuine income</span></label><input id="in-roc" type="text" inputmode="decimal" min="0" max="100" step="1" value="0"></div>
+        <div class="field"><label>Reinvestment (%) <span class="hint">share of distributions you reinvest instead of spending</span></label><input id="in-reinvest" type="text" inputmode="decimal" min="0" max="100" step="5" value="0"></div>
       </div>
       <button class="advanced-toggle" id="adv-toggle" type="button">+ Advanced assumptions</button>
       <div id="advanced" hidden>
         <div class="input-row">
-          <div class="field"><label>Expected dividend growth (%/yr)</label><input id="in-growth" type="number" min="-10" max="20" step="0.5" value="2"></div>
-          <div class="field"><label>Annual expenses (S$) <span class="hint">for income coverage — shared with the FIRE Planner</span></label><input id="in-expenses" type="number" min="0" step="1000" placeholder="e.g. 60000"></div>
+          <div class="field"><label>Expected dividend growth (%/yr) <span class="hint">your assumption — change it to test the plan</span></label><input id="in-growth" type="text" inputmode="decimal" min="-10" max="20" step="0.5" value="2"></div>
+          <div class="field"><label>Annual expenses (S$) <span class="hint">for income coverage — shared with the FIRE Planner</span></label><input id="in-expenses" type="text" inputmode="decimal" min="0" step="1000" placeholder="e.g. 60000"></div>
         </div>
       </div>
     </section>
 
     <section class="card">
       <p class="step-label">Step 3 — Your results</p>
-      <div class="result-grid">
+      <p class="small">Genuine annual income</p>
+      <p class="big-number" id="out-genuine-head">—</p>
+      <div class="result-grid" style="margin-top:14px">
         <div class="stat"><div class="k">Annual distributions</div><div class="v" id="out-annual">—</div></div>
         <div class="stat"><div class="k">Monthly distributions</div><div class="v" id="out-monthly">—</div></div>
         <div class="stat"><div class="k">Genuine annual income</div><div class="v good" id="out-genuine">—</div></div>
@@ -106,6 +108,13 @@
       <h3>10-year reinvestment projection</h3>
       <div id="projection-bars"></div>
       <p class="chart-note">Portfolio value at each year-end, with reinvested distributions and dividend growth applied.</p>
+      <div class="action-row">
+        <button class="btn" id="export-download" type="button">Download summary</button>
+        <button class="btn secondary" id="export-copy" type="button">Copy summary</button>
+        <button class="btn quiet" id="clear-btn" type="button" title="Reset this calculator to its worked example">Clear</button>
+        <span class="action-note" id="action-note" role="status" aria-live="polite"></span>
+      </div>
+      <p class="privacy-note">Your numbers stay in your browser — nothing is sent anywhere.</p>
     </section>
 
     <section class="card">
@@ -121,8 +130,9 @@
       <strong>Coverage</strong> = genuine annual income ÷ annual expenses.
       The projection grows the portfolio by dividend growth each year, adds
       reinvested distributions, and subtracts the return-of-capital share that
-      is spent rather than reinvested. Yield, growth and ROC are assumed
-      constant — in reality all three move around.</p>
+      is spent rather than reinvested. Yield, growth and ROC are assumptions
+      you enter, not forecasts — they are assumed constant here, but in
+      reality all three move around.</p>
     </section>
 
     <section class="card">
@@ -135,7 +145,7 @@
   </div>
 
   <footer class="site-footer">
-    <p>MyMoneyDecoder calculators are educational planning tools, not financial, legal or tax advice. Illustrative only, before separating return of capital.</p>
+    <p>These calculators are educational tools, not financial advice. Figures are estimates based on the assumptions you enter — consider speaking to a licensed adviser before acting on them.</p>
   </footer>
 </div>
 
@@ -155,6 +165,7 @@
     document.getElementById('out-annual').textContent = MMDApp.fmtSGD(r.annualDist);
     document.getElementById('out-monthly').textContent = MMDApp.fmtSGD(r.monthlyDist);
     document.getElementById('out-genuine').textContent = MMDApp.fmtSGD(r.genuineAnnual);
+    document.getElementById('out-genuine-head').textContent = MMDApp.fmtSGD(r.genuineAnnual);
     document.getElementById('out-genuine-mo').textContent = MMDApp.fmtSGD(r.genuineMonthly);
     var cov = document.getElementById('out-coverage');
     cov.textContent = r.coverage === null ? 'Enter expenses' : MMDApp.fmtPct(r.coverage, 0);
@@ -173,11 +184,11 @@
       insights.push(['good', 'At 0% return of capital, the full distribution counts as genuine income. Check your fund documents — many high-yield payouts quietly include ROC.']);
     }
     if (r.coverage !== null) {
-      if (r.coverage >= 1) insights.push(['good', 'Your genuine income covers ' + MMDApp.fmtPct(r.coverage, 0) + ' of your annual expenses — your portfolio already pays for your lifestyle.']);
+      if (r.coverage >= 1) insights.push(['good', 'Your genuine income covers ' + MMDApp.fmtPct(r.coverage, 0) + ' of your annual expenses at these settings.']);
       else insights.push(['', 'Your genuine income covers ' + MMDApp.fmtPct(r.coverage, 0) + ' of your annual expenses. The gap is ' + MMDApp.fmtSGD(MMDApp.readNumber('in-expenses') - r.genuineAnnual) + ' a year — the FIRE Planner shows when it closes.']);
     }
     if (r.sustainable) insights.push(['good', 'Capital is sustainable at these settings: growth plus reinvestment covers the return-of-capital drain.']);
-    else insights.push(['warn', 'Capital is not sustainable at these settings: it halves in about ' + r.yearsToHalve.toFixed(0) + ' years. Raise reinvestment, lower the ROC share, or accept a smaller payout.']);
+    else insights.push(['warn', 'Capital is not sustainable at these settings: the projection shows it halving in about ' + r.yearsToHalve.toFixed(0) + ' years. Changing the reinvestment or ROC assumptions — or accepting a smaller payout — changes that picture.']);
     if (MMDApp.readNumber('in-yield') > 10) insights.push(['warn', 'A yield above 10% is unusually high — verify how much of it is genuine income versus return of capital before counting on it.']);
     document.getElementById('insights').innerHTML = insights.map(function (x) {
       return '<p class="insight ' + x[0] + '">' + x[1] + '</p>';
@@ -194,6 +205,52 @@
     adv.hidden = !adv.hidden;
     this.textContent = adv.hidden ? '+ Advanced assumptions' : '− Advanced assumptions';
   });
+  // Clear: back to this page's worked example, store and all. The expenses
+  // field has no default — clearing it empties it and removes the key.
+  var CLEAR_BINDINGS = [
+    { id: 'in-portfolio', key: 'portfolioValue' },
+    { id: 'in-yield', key: 'dividendYield' },
+    { id: 'in-roc', key: 'rocPct' },
+    { id: 'in-reinvest', key: 'reinvestPct' },
+    { id: 'in-growth', key: 'dividendGrowth' },
+    { id: 'in-expenses', key: 'annualExpenses' }
+  ];
+  document.getElementById('clear-btn').addEventListener('click', function () {
+    MMDApp.clearPage(CLEAR_BINDINGS, recalc);
+    MMDApp.showNote('action-note', 'Cleared — back to the worked example ✓');
+  });
+  // Export: title, date and disclaimer are added by buildSummaryText.
+  function buildExport() {
+    var r = MMD.passiveIncome({
+      portfolio: MMDApp.readNumber('in-portfolio'),
+      yieldPct: MMDApp.readNumber('in-yield'),
+      rocPct: MMDApp.readNumber('in-roc'),
+      reinvestPct: MMDApp.readNumber('in-reinvest'),
+      divGrowthPct: MMDApp.readNumber('in-growth'),
+      annualExpenses: MMDApp.readNumber('in-expenses')
+    });
+    var lines = [
+      'Your inputs:',
+      '- Portfolio value: ' + MMDApp.fmtSGD(MMDApp.readNumber('in-portfolio')),
+      '- Expected annual distribution yield: ' + MMDApp.readNumber('in-yield') + '%',
+      '- Return of capital: ' + MMDApp.readNumber('in-roc') + '%',
+      '- Reinvestment: ' + MMDApp.readNumber('in-reinvest') + '%',
+      '- Expected dividend growth: ' + MMDApp.readNumber('in-growth') + '%/yr',
+      '- Annual expenses: ' + (MMDApp.readNumber('in-expenses') > 0 ? MMDApp.fmtSGD(MMDApp.readNumber('in-expenses')) : 'not entered'),
+      '',
+      'Your results:',
+      '- Annual distributions: ' + MMDApp.fmtSGD(r.annualDist),
+      '- Monthly distributions: ' + MMDApp.fmtSGD(r.monthlyDist),
+      '- Genuine annual income: ' + MMDApp.fmtSGD(r.genuineAnnual),
+      '- Genuine monthly income: ' + MMDApp.fmtSGD(r.genuineMonthly),
+      '- Income coverage of expenses: ' + (r.coverage === null ? 'not calculated — enter expenses' : MMDApp.fmtPct(r.coverage, 0)),
+      '- Capital sustainability: ' + (r.sustainable ? 'sustainable at these settings' : 'not sustainable — the projection shows capital halving in about ' + r.yearsToHalve.toFixed(0) + ' years'),
+      '',
+      'Assumptions: yield, growth and return of capital are assumptions you enter, not forecasts — they are assumed constant here, but in reality all three move around.'
+    ];
+    return { title: 'Passive Income & Dividend Calculator', filename: 'My Passive Income Plan — MyMoneyDecoder.txt', lines: lines };
+  }
+  MMDApp.wireExport(buildExport);
   recalc();
 })();
 </script>

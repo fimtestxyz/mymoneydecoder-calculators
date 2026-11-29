@@ -20,7 +20,7 @@
         <button class="nav-link nav-drop-btn" type="button" data-nav-dropdown aria-expanded="false" aria-haspopup="true">Pillars <span class="chev" aria-hidden="true"></span></button>
         <div class="nav-panel" hidden>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-foundations"><span class="num">01</span><span class="t">Wealth Foundations</span></a>
-          <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-intelligence"><span class="num">02</span><span class="t">Wealth Intelligence</span></a>
+          <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-building"><span class="num">02</span><span class="t">Wealth Building</span></a>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/fire-and-freedom"><span class="num">03</span><span class="t">FIRE &amp; Freedom</span></a>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-optimisation"><span class="num">04</span><span class="t">Wealth Optimisation</span></a>
           <a class="nav-panel-item" href="https://mymoneydecoder.com/wealth-preservation"><span class="num">05</span><span class="t">Wealth Preservation</span></a>
@@ -49,7 +49,7 @@
     <a class="nav-m-link" href="https://mymoneydecoder.com/">Home</a>
     <p class="nav-m-label">Pillars</p>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-foundations"><span class="num">01</span> Wealth Foundations</a>
-    <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-intelligence"><span class="num">02</span> Wealth Intelligence</a>
+    <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-building"><span class="num">02</span> Wealth Building</a>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/fire-and-freedom"><span class="num">03</span> FIRE &amp; Freedom</a>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-optimisation"><span class="num">04</span> Wealth Optimisation</a>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-preservation"><span class="num">05</span> Wealth Preservation</a>
@@ -90,6 +90,12 @@
       <h3>Your next financial milestone</h3>
       <p id="milestone"></p>
     </div>
+    <div class="action-row">
+      <button class="btn" id="export-download" type="button">Download summary</button>
+      <button class="btn secondary" id="export-copy" type="button">Copy summary</button>
+      <span class="action-note" id="action-note" role="status" aria-live="polite"></span>
+    </div>
+    <p class="privacy-note">Your numbers stay in your browser — nothing is sent anywhere.</p>
     <p style="margin-top:16px">
       <button class="btn secondary" id="retake" type="button">Retake the assessment</button>
       &nbsp; <a class="btn" href="report.html">See My Wealth Report →</a>
@@ -97,7 +103,7 @@
   </div>
 
   <footer class="site-footer">
-    <p>MyMoneyDecoder calculators are educational planning tools, not financial, legal or tax advice.</p>
+    <p>These calculators are educational tools, not financial advice. Figures are estimates based on the assumptions you enter — consider speaking to a licensed adviser before acting on them.</p>
   </footer>
 </div>
 
@@ -135,6 +141,8 @@
   var step = 0;
   var box = document.getElementById('question-box');
   var bar = document.getElementById('progress-bar');
+  var lastResult = null;
+  var lastAnswers = null;
 
   function render() {
     var q = QUESTIONS[step];
@@ -163,6 +171,8 @@
   function showResult() {
     bar.style.width = '100%';
     var r = MMD.assessProfile(answers);
+    lastResult = r;
+    lastAnswers = Object.assign({}, answers);
     document.getElementById('quiz').hidden = true;
     document.getElementById('result').hidden = false;
     document.getElementById('persona-name').textContent = 'Your profile: ' + r.persona.name;
@@ -179,12 +189,47 @@
     }).join('');
     document.getElementById('retake').addEventListener('click', function () {
       answers = {}; step = 0;
+      lastResult = null;
+      lastAnswers = null;
       document.getElementById('result').hidden = true;
       document.getElementById('quiz').hidden = false;
       render();
     });
     window.scrollTo(0, 0);
   }
+
+  // Export the persona result. Retake is this page's Clear — there are no
+  // figures to reset, only answers to re-take.
+  function answerLabel(key, code) {
+    var q = QUESTIONS.filter(function (x) { return x.key === key; })[0];
+    if (!q) return code;
+    var opt = q.options.filter(function (o) { return o[0] === code; })[0];
+    return opt ? opt[1] : code;
+  }
+  function buildExport() {
+    if (!lastResult) return null;
+    var lines = [
+      'Your profile: ' + lastResult.persona.name,
+      lastResult.persona.tagline,
+      '"' + lastResult.persona.question + '"',
+      '',
+      'Your answers:',
+      '- Age group: ' + answerLabel('ageGroup', lastAnswers.ageGroup),
+      '- Net worth: ' + answerLabel('netWorthBand', lastAnswers.netWorthBand),
+      '- Main income source: ' + answerLabel('incomeSource', lastAnswers.incomeSource),
+      '- Biggest financial goal: ' + answerLabel('goal', lastAnswers.goal),
+      '- Where you are today: ' + answerLabel('stage', lastAnswers.stage),
+      '',
+      'Your three calculators:'
+    ];
+    lastResult.recommendations.forEach(function (c, i) {
+      lines.push((i + 1) + '. ' + c.title + ' (Pillar ' + c.pillar + ') — ' + (c.live ? 'Live' : 'Coming soon'));
+    });
+    lines.push('', 'Your next milestone: ' + lastResult.milestone);
+    lines.push('', 'A starting point, not a verdict — the profile suggests where to look first; it is not personal advice.');
+    return { title: 'Wealth Profile Assessment', filename: 'My Wealth Profile — MyMoneyDecoder.txt', lines: lines };
+  }
+  MMDApp.wireExport(buildExport);
 
   render();
 })();
