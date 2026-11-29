@@ -212,13 +212,170 @@
       title + '\n' + date + '\n\n' +
       lines.join('\n') + '\n\n---\n' + DISCLAIMER;
   }
+  // Escape every piece of content before it goes into HTML, so a value
+  // can never break out of the page (e.g. "&" in "FIRE & Freedom").
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+  // Inline CSS for the HTML export — deliberately small, print-friendly,
+  // and byte-identical to the native calculators' copy in
+  // components/CalculatorExport.tsx. No external assets, no scripts.
+  var EXPORT_HTML_CSS =
+    '*{box-sizing:border-box}\n' +
+    'body{margin:0;background:#F7F6F1;color:#10233E;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.6}\n' +
+    'header{background:#10233E;color:#fff;padding:28px 0}\n' +
+    '.brand{font-size:26px;font-weight:800}\n' +
+    '.tagline{font-size:15px;margin-top:2px;opacity:.92}\n' +
+    '.site{font-size:13px;margin-top:6px;color:#C5A66A}\n' +
+    '.wrap{max-width:680px;margin:0 auto;padding-left:20px;padding-right:20px}\n' +
+    'main.wrap{padding-top:28px;padding-bottom:40px}\n' +
+    'h1{font-size:26px;line-height:1.25;margin:0 0 4px}\n' +
+    '.date{color:#334155;font-size:14px;margin:0 0 20px}\n' +
+    '.card{background:#fff;border-left:4px solid #C5A66A;border-radius:8px;padding:8px 20px;margin:0 0 24px}\n' +
+    '.card p{margin:10px 0}\n' +
+    '.row{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid #E8E4DA}\n' +
+    '.row:last-child{border-bottom:0}\n' +
+    '.row .label{font-weight:700}\n' +
+    '.row .value{flex:1;min-width:0;text-align:right}\n' +
+    'h2{font-size:18px;margin:28px 0 8px}\n' +
+    'ul{margin:0 0 8px;padding-left:20px}\n' +
+    'li{margin:6px 0}\n' +
+    'footer{margin-top:32px;padding-top:16px;border-top:1px solid #DCE9E1;font-size:13px;color:#334155}\n' +
+    'footer p{margin:0 0 8px}\n' +
+    '@media print{body{background:#fff}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
+  function splitLabelValue(line) {
+    var idx = line.indexOf(': ');
+    if (idx === -1) return null;
+    return { label: line.slice(0, idx), value: line.slice(idx + 2) };
+  }
+  // Parse the export `lines` into blocks. Rules (same as the native
+  // calculators' parseExportLines — keep them in sync):
+  // - "" separates blocks; the first block is the results block.
+  // - A line ending with ":" (and not starting with "- ") opens a section.
+  // - A "- " line is a bullet of the current section (label/value split
+  //   on the first ": " when present, else plain text).
+  // - Any other line is a result row in the results block, or a plain
+  //   item of the current section (a numbered line under a heading, or
+  //   a trailing "Assumptions: …" sentence).
+  function parseSummaryLines(lines) {
+    var blocks = [];
+    var current = null;
+    var i, line, body, split;
+    for (i = 0; i < lines.length; i++) {
+      line = lines[i];
+      if (line === '') { current = null; continue; }
+      if (line.slice(-1) === ':' && line.indexOf('- ') !== 0) {
+        current = { kind: 'section', heading: line.slice(0, -1), items: [] };
+        blocks.push(current);
+        continue;
+      }
+      if (line.indexOf('- ') === 0) {
+        body = line.slice(2);
+        if (body === '') continue;
+        if (!current || current.kind === 'results') {
+          current = { kind: 'section', heading: '', items: [] };
+          blocks.push(current);
+        }
+        split = splitLabelValue(body);
+        current.items.push(split || { text: body });
+        continue;
+      }
+      split = splitLabelValue(line);
+      if (current && current.kind === 'section') {
+        current.items.push(split || { text: line });
+      } else {
+        if (!current || current.kind !== 'results') {
+          current = { kind: 'results', rows: [] };
+          blocks.push(current);
+        }
+        current.rows.push(split || { text: line });
+      }
+    }
+    return blocks;
+  }
+  function renderSummaryBlocks(blocks) {
+    var html = '';
+    var i, j, block, row, hasRows;
+    for (i = 0; i < blocks.length; i++) {
+      block = blocks[i];
+      if (block.kind === 'results') {
+        hasRows = false;
+        for (j = 0; j < block.rows.length; j++) {
+          if (block.rows[j].label !== undefined) { hasRows = true; break; }
+        }
+        if (hasRows) {
+          html += '<div class="card">';
+          for (j = 0; j < block.rows.length; j++) {
+            row = block.rows[j];
+            if (row.label !== undefined) {
+              html += '<div class="row"><span class="label">' + escapeHtml(row.label) +
+                '</span><span class="value">' + escapeHtml(row.value) + '</span></div>';
+            } else {
+              html += '<p>' + escapeHtml(row.text) + '</p>';
+            }
+          }
+          html += '</div>';
+        } else {
+          for (j = 0; j < block.rows.length; j++) {
+            row = block.rows[j];
+            if (row.text !== undefined) html += '<p>' + escapeHtml(row.text) + '</p>';
+          }
+        }
+        continue;
+      }
+      if (block.heading) html += '<h2>' + escapeHtml(block.heading) + '</h2>';
+      if (block.items.length > 0) {
+        html += '<ul>';
+        for (j = 0; j < block.items.length; j++) {
+          row = block.items[j];
+          if (row.label !== undefined) {
+            html += '<li><strong>' + escapeHtml(row.label) + ':</strong> ' +
+              escapeHtml(row.value) + '</li>';
+          } else {
+            html += '<li>' + escapeHtml(row.text) + '</li>';
+          }
+        }
+        html += '</ul>';
+      }
+    }
+    return html;
+  }
+  // Branded HTML export: a single self-contained page (inline CSS only,
+  // no external assets, no scripts) with the user's results and the
+  // brand header/footer. Built fresh on every download, like the text.
+  // Copy stays plain text (buildSummaryText) so it pastes cleanly.
+  function buildSummaryHtml(title, lines) {
+    var date = new Date().toLocaleDateString('en-SG', {
+      day: 'numeric', month: 'long', year: 'numeric' });
+    return '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<title>' + escapeHtml(title) + ' — MyMoneyDecoder</title>' +
+      '<style>' + EXPORT_HTML_CSS + '</style></head><body>' +
+      '<header><div class="wrap">' +
+      '<div class="brand">MyMoneyDecoder</div>' +
+      '<div class="tagline">Decode Money. Design Freedom.</div>' +
+      '<div class="site">mymoneydecoder.com</div>' +
+      '</div></header>' +
+      '<main class="wrap">' +
+      '<h1>' + escapeHtml(title) + '</h1>' +
+      '<p class="date">' + escapeHtml(date) + '</p>' +
+      renderSummaryBlocks(parseSummaryLines(lines)) +
+      '<footer><p>' + escapeHtml(DISCLAIMER) + '</p>' +
+      '<p>Generated on ' + escapeHtml(date) + ' · mymoneydecoder.com</p>' +
+      '</footer></main></body></html>';
+  }
   // Plain static-page download: build the text in JS, Blob + temp anchor.
-  function downloadText(filename, text) {
+  function downloadText(filename, text, mime) {
     try {
       if (typeof Blob === 'undefined') return false;
       if (typeof window === 'undefined' || !document ||
         !document.createElement || !document.body) return false;
-      var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      var blob = new Blob([text],
+        { type: mime || 'text/plain;charset=utf-8' });
       var url = window.URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
@@ -273,8 +430,8 @@
     if (dl) dl.addEventListener('click', function () {
       var ex = buildExport();
       if (!ex) return;
-      var text = buildSummaryText(ex.title, ex.lines);
-      if (downloadText(ex.filename, text)) showNote(note, 'Downloaded ✓');
+      var html = buildSummaryHtml(ex.title, ex.lines);
+      if (downloadText(ex.filename, html, 'text/html;charset=utf-8')) showNote(note, 'Downloaded ✓');
       else showNote(note, 'Download did not start — try Copy instead.', true);
     });
     if (cp) cp.addEventListener('click', function () {
@@ -469,7 +626,8 @@
     parseMoney: parseMoney, bindNumber: bindNumber, readNumber: readNumber,
     attachFieldClear: attachFieldClear,
     clearPage: clearPage, DISCLAIMER: DISCLAIMER,
-    buildSummaryText: buildSummaryText, downloadText: downloadText,
+    buildSummaryText: buildSummaryText, buildSummaryHtml: buildSummaryHtml,
+    downloadText: downloadText,
     copyText: copyText, showNote: showNote, wireExport: wireExport,
     donut: donut, barRows: barRows, lineChart: lineChart };
 })(typeof window !== 'undefined' ? window : globalThis);

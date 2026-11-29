@@ -202,6 +202,111 @@ test('downloadText returns false without a browser (no window)', () => {
   assert.equal(MMDApp.downloadText('x.txt', 'hello'), false);
 });
 
+// ---- HTML export builder -------------------------------------------------
+// Same structure as the native calculators' buildExportHtml: brand header
+// band, results card, section headings with bullets, disclaimer footer.
+// Inline CSS only, no external assets, no scripts.
+test('buildSummaryHtml is a self-contained branded page', () => {
+  const MMDApp = loadApp({});
+  const html = MMDApp.buildSummaryHtml('FIRE & Freedom Planner', [
+    'FIRE number: S$1,250,000',
+    'Earliest FIRE age: Age 48',
+  ]);
+  assert.ok(html.startsWith('<!doctype html><html lang="en">'),
+    'must start with the doctype');
+  assert.match(html, /<title>FIRE &amp; Freedom Planner — MyMoneyDecoder<\/title>/);
+  assert.match(html, /<h1>FIRE &amp; Freedom Planner<\/h1>/);
+  assert.match(html, /<div class="brand">MyMoneyDecoder<\/div>/);
+  assert.match(html, /Decode Money\. Design Freedom\./);
+  assert.match(html, /mymoneydecoder\.com/);
+  assert.match(html, new RegExp(String(new Date().getFullYear())));
+  assert.match(html, /educational tools, not financial advice/);
+  assert.match(html, /Generated on .* · mymoneydecoder\.com/);
+  assert.ok(!html.includes('<script'), 'no scripts allowed');
+  assert.ok(!html.includes('<link'), 'no external assets');
+  assert.ok(!html.includes('<img'), 'no images');
+  assert.ok(!html.includes('http://') && !html.includes('https://'),
+    'no external URLs');
+  assert.match(html, /#10233E/, 'navy header band');
+  assert.match(html, /#C5A66A/, 'gold accent');
+  assert.match(html, /#F7F6F1/, 'ivory body');
+});
+
+test('buildSummaryHtml renders results rows, sections and bullets', () => {
+  const MMDApp = loadApp({});
+  const html = MMDApp.buildSummaryHtml('FIRE & Freedom Planner', [
+    'FIRE number: S$1,250,000',
+    'Earliest FIRE age: Age 48',
+    '',
+    'Your inputs:',
+    '- Current age: 35',
+    '- Annual expenses: S$60,000',
+    '',
+    'Your assumptions:',
+    '- Inflation 3% a year',
+  ]);
+  assert.match(html, /<div class="row"><span class="label">FIRE number<\/span><span class="value">S\$1,250,000<\/span><\/div>/);
+  assert.match(html, /<div class="row"><span class="label">Earliest FIRE age<\/span><span class="value">Age 48<\/span><\/div>/);
+  assert.match(html, /<h2>Your inputs<\/h2>/);
+  assert.match(html, /<li><strong>Current age:<\/strong> 35<\/li>/);
+  assert.match(html, /<li><strong>Annual expenses:<\/strong> S\$60,000<\/li>/);
+  assert.match(html, /<h2>Your assumptions<\/h2>/);
+  assert.match(html, /<li>Inflation 3% a year<\/li>/,
+    'bullet without ": " is plain text, no label split');
+});
+
+test('buildSummaryHtml renders plain lines as paragraphs, not rows', () => {
+  const MMDApp = loadApp({});
+  const html = MMDApp.buildSummaryHtml('Wealth Profile Assessment', [
+    'Your profile: The Builder',
+    'Steady hands, big plans.',
+    '',
+    'Your three calculators:',
+    '1. FIRE & Freedom Planner (Pillar 03) — Live',
+    '2. Net Worth Decoder (Pillar 01) — Live',
+  ]);
+  assert.match(html, /<div class="row"><span class="label">Your profile<\/span><span class="value">The Builder<\/span><\/div>/);
+  assert.match(html, /<p>Steady hands, big plans\.<\/p>/,
+    'a line with no ": " in the results block is a paragraph');
+  assert.match(html, /<h2>Your three calculators<\/h2>/);
+  assert.match(html, /<li>1\. FIRE &amp; Freedom Planner \(Pillar 03\) — Live<\/li>/,
+    'numbered lines stay list items under their heading');
+  assert.match(html, /<li>2\. Net Worth Decoder \(Pillar 01\) — Live<\/li>/);
+});
+
+test('a trailing Assumptions sentence after a separator is its own result row', () => {
+  const MMDApp = loadApp({});
+  const html = MMDApp.buildSummaryHtml('FIRE & Freedom Planner', [
+    'Mode: Traditional FIRE',
+    '',
+    'Your results:',
+    '- FIRE number: S$1,500,000',
+    '',
+    'Assumptions: the projection assumes the return, savings and withdrawal rate you entered stay constant.',
+  ]);
+  assert.ok(!html.includes('<h2>Assumptions</h2>'),
+    'a line not ending in ":" is not a heading');
+  assert.match(html, /<div class="card"><div class="row"><span class="label">Assumptions<\/span><span class="value">the projection assumes the return, savings and withdrawal rate you entered stay constant\.<\/span><\/div><\/div>/,
+    'the separator closes the section, so the sentence becomes a result row in its own card');
+});
+
+test('buildSummaryHtml escapes HTML in titles, labels and values', () => {
+  const MMDApp = loadApp({});
+  const html = MMDApp.buildSummaryHtml('Test <b> & "quotes"', [
+    'Note: <script>alert(1)</script> & "done"',
+    '',
+    'Your inputs:',
+    '- Label <i>: value with "quotes" & <tags>',
+  ]);
+  assert.match(html, /<title>Test &lt;b&gt; &amp; &quot;quotes&quot; — MyMoneyDecoder<\/title>/);
+  assert.match(html, /<h1>Test &lt;b&gt; &amp; &quot;quotes&quot;<\/h1>/);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt; &amp; &quot;done&quot;/);
+  assert.match(html, /<li><strong>Label &lt;i&gt;:<\/strong> value with &quot;quotes&quot; &amp; &lt;tags&gt;<\/li>/);
+  assert.ok(!html.includes('<script>alert'), 'no live script tag from content');
+  assert.ok(!html.includes('<b>') && !html.includes('<i>'),
+    'no raw tags from content');
+});
+
 test('copyText resolves false without a browser clipboard', async () => {
   const MMDApp = loadApp({});
   assert.equal(await MMDApp.copyText('hello'), false);
