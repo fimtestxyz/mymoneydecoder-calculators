@@ -51,7 +51,7 @@ test('vercel.json: .html 301s to clean URLs, clean URLs rewrite to .html files, 
   const config = JSON.parse(src('vercel.json'));
   assert.equal(config.redirects.length, 10);
   for (const r of config.redirects) assert.equal(r.statusCode, 301, `${r.source} is 301`);
-  assert.equal(config.rewrites.length, 7);
+  assert.equal(config.rewrites.length, 11);
   for (const slug of SLUGS) {
     // Old URLs redirect to the clean URL…
     assert.equal(trace(config, `/${slug}.html`).to, `/tools/${slug}`);
@@ -69,4 +69,43 @@ test('vercel.json: .html 301s to clean URLs, clean URLs rewrite to .html files, 
   const untouched = trace(config, '/tools/freedom-calculator');
   assert.equal(untouched.native, true);
   assert.equal(untouched.to, '/tools/freedom-calculator');
+});
+
+// REGRESSION (2026-11-29): under a clean /tools/<slug> URL, relative
+// asset refs resolve to /tools/<asset> — without rewrites they 404 and
+// the pages load unstyled with blank results.
+test('vercel.json: /tools/<asset> rewrites serve the root assets; /tools/index.html too', () => {
+  const config = JSON.parse(src('vercel.json'));
+  for (const asset of ['styles.css', 'app.js', 'calculators.js']) {
+    const hit = trace(config, `/tools/${asset}`);
+    assert.equal(hit.status, 200, `/tools/${asset} serves`);
+    assert.equal(hit.to, `/${asset}`);
+  }
+  const idx = trace(config, '/tools/index.html');
+  assert.equal(idx.status, 200);
+  assert.equal(idx.to, '/index.html');
+});
+
+test('every relative asset referenced by the calc pages is covered by a /tools/* rewrite', () => {
+  const config = JSON.parse(src('vercel.json'));
+  const rewriteSources = new Set(config.rewrites.map((w) => w.source));
+  const refs = new Set();
+  for (const page of PAGES) {
+    const html = src(page);
+    // Asset refs only (.css/.js) — relative .html page links are covered
+    // by the 301 redirects, tested above, not by rewrites.
+    for (const m of html.matchAll(/(?:src|href)="([^":#]+\.(?:css|js))"/g)) refs.add(m[1]);
+  }
+  assert.ok(refs.size > 0, 'found relative asset refs');
+  for (const ref of refs) {
+    assert.ok(
+      rewriteSources.has(`/tools/${ref}`),
+      `/tools/${ref} has a rewrite (referenced by a calc page)`,
+    );
+    const hit = trace(config, `/tools/${ref}`);
+    assert.equal(hit.status, 200, `/tools/${ref} serves 200`);
+    assert.equal(hit.to, `/${ref}`);
+  }
+  // No asset rewrite is shadowed: slug rewrites are exact paths only.
+  for (const w of config.rewrites) assert.ok(!w.source.includes('*'), `${w.source} has no wildcard`);
 });
