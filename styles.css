@@ -36,16 +36,46 @@ p { margin: 0 0 0.8em; }
 .wrap { max-width: 960px; margin: 0 auto; padding: 0 18px 64px; }
 
 /* Header / nav */
-.site-header { background: var(--ink); color: #fff; }
-.site-header .wrap { padding-bottom: 0; }
-.nav { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 14px 0; }
-.brand { font-weight: 800; letter-spacing: 0.02em; color: #fff; text-decoration: none; font-size: 1.15rem; }
-.brand span { color: var(--gold); }
-.nav a.nav-link { color: #cdd6e4; text-decoration: none; font-size: 0.95rem; }
-.nav a.nav-link:hover { color: #fff; }
-.nav .spacer { flex: 1; }
-.consent-pill { font-size: 0.8rem; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); color: #fff; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+/* Header — mirrors the main site navbar (mymoneydecoder.com): sticky ivory
+   bar, real logo left, links centre, consent pill right. Main-site links
+   are absolute so the header works on the standalone calculators
+   deployment too; tool links stay relative. */
+.site-header { position: sticky; top: 0; z-index: 50; background: rgba(250,248,242,0.95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.nav-inner { max-width: 1152px; margin: 0 auto; height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 16px; }
+@media (min-width: 640px) { .nav-inner { padding: 0 24px; } }
+.brand { display: flex; align-items: center; text-decoration: none; flex-shrink: 0; }
+.brand img { display: block; width: auto; }
+.brand-full { height: 48px; }
+.brand-mark { height: 36px; display: none; }
+@media (max-width: 767px) { .brand-full { display: none; } .brand-mark { display: block; } }
+.nav-links { display: none; align-items: center; gap: 28px; }
+@media (min-width: 768px) { .nav-links { display: flex; } }
+.nav-link { color: var(--ink); text-decoration: none; font-size: 0.875rem; font-weight: 500; background: none; border: none; cursor: pointer; padding: 0; font-family: inherit; }
+.nav-link:hover { color: var(--green); }
+.nav-link.active { color: var(--green); }
+.nav-spacer { flex: 1; }
+.nav-drop { position: relative; }
+.nav-drop-btn { display: inline-flex; align-items: center; gap: 5px; }
+.chev { width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); }
+.nav-panel { position: absolute; top: calc(100% + 10px); left: 0; width: 288px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(22,35,58,0.12); padding: 8px; z-index: 60; }
+.nav-panel-item { display: flex; align-items: baseline; gap: 10px; padding: 10px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 0.95rem; }
+.nav-panel-item:hover { background: var(--paper); }
+.nav-panel-item .num { font-size: 0.75rem; font-weight: 700; color: var(--gold); flex-shrink: 0; }
+.nav-panel-item .t { font-weight: 600; }
+.nav-panel-more { color: var(--green); font-weight: 600; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; margin-top: 4px; }
+.consent-pill { font-size: 0.8rem; background: transparent; border: 1px solid var(--line); color: var(--ink); border-radius: 999px; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
 .consent-pill.on { background: var(--gold); border-color: var(--gold); color: #1a1a1a; }
+@media (max-width: 767px) { .nav-inner .consent-pill { display: none; } }
+.nav-menu-btn { display: inline-flex; align-items: center; border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 8px; padding: 6px 12px; font-size: 0.875rem; font-weight: 500; cursor: pointer; font-family: inherit; }
+@media (min-width: 768px) { .nav-menu-btn { display: none; } }
+.nav-mobile { border-top: 1px solid var(--line); padding: 8px 16px 16px; }
+@media (min-width: 768px) { .nav-mobile { display: none; } }
+.nav-m-link { display: block; padding: 12px 0; color: var(--ink); text-decoration: none; font-size: 1rem; font-weight: 500; border-bottom: 1px solid var(--line); }
+.nav-m-label { margin: 12px 0 4px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.nav-m-sub { display: block; padding: 8px 0 8px 12px; color: var(--ink); text-decoration: none; font-size: 0.95rem; }
+.nav-m-sub .num { color: var(--gold); font-weight: 700; font-size: 0.8rem; }
+.nav-m-more { color: var(--green); font-weight: 600; }
+.nav-m-pill { display: inline-block; margin-top: 12px; }
 
 /* Hero */
 .hero { background: var(--ink); color: #fff; padding: 44px 0 52px; }

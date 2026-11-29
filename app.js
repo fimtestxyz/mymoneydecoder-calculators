@@ -181,6 +181,48 @@
       '</svg>';
   }
 
+  // ---- site nav (mirrors the main site navbar) ---------------------------
+  // Dropdowns (Pillars, Tools): click toggles, Escape closes, a click
+  // outside closes. Mobile menu: the Menu button toggles the panel.
+  function initNav() {
+    function closePanels() {
+      document.querySelectorAll('.nav-panel').forEach(function (p) { p.hidden = true; });
+      document.querySelectorAll('[data-nav-dropdown]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+    }
+    document.querySelectorAll('[data-nav-dropdown]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var panel = btn.parentElement.querySelector('.nav-panel');
+        var wasOpen = !panel.hidden;
+        closePanels();
+        if (!wasOpen) {
+          panel.hidden = false;
+          btn.setAttribute('aria-expanded', 'true');
+        }
+      });
+    });
+    document.addEventListener('click', closePanels);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closePanels();
+        var m = document.querySelector('[data-nav-mobile]');
+        if (m) m.hidden = true;
+        var mb = document.querySelector('[data-nav-menu]');
+        if (mb) { mb.setAttribute('aria-expanded', 'false'); mb.textContent = 'Menu'; }
+      }
+    });
+    var menuBtn = document.querySelector('[data-nav-menu]');
+    if (menuBtn) {
+      menuBtn.addEventListener('click', function () {
+        var m = document.querySelector('[data-nav-mobile]');
+        var opening = m.hidden;
+        m.hidden = !opening;
+        menuBtn.setAttribute('aria-expanded', String(opening));
+        menuBtn.textContent = opening ? 'Close' : 'Menu';
+      });
+    }
+  }
+
   // ---- consent UI --------------------------------------------------------
   function refreshConsentUI() {
     var on = isConsented();
@@ -210,6 +252,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     refreshConsentUI();
     wireConsentUI();
+    initNav();
   });
 
   root.MMDApp = { get: get, set: set, clearAll: clearAll,
