@@ -158,11 +158,11 @@
   // ---- Wealth Profile Assessment ----------------------------------------
   // 12 calculators, each with a status for v1.0.
   const CALCULATORS = {
-    'net-worth':      { id: 'net-worth', title: 'Net Worth Decoder', pillar: 1, live: true, url: 'net-worth.html' },
+    'net-worth':      { id: 'net-worth', title: 'Net Worth Decoder', pillar: 1, live: true, url: '/tools/net-worth' },
     'cash-flow':      { id: 'cash-flow', title: 'Cash Flow & Savings Decoder', pillar: 1, live: false },
     'compounding':    { id: 'compounding', title: 'Wealth Compounding Calculator', pillar: 2, live: false },
-    'passive-income': { id: 'passive-income', title: 'Passive Income & Dividend Calculator', pillar: 2, live: true, url: 'passive-income.html' },
-    'fire':           { id: 'fire', title: 'FIRE & Freedom Planner', pillar: 3, live: true, url: 'fire.html' },
+    'passive-income': { id: 'passive-income', title: 'Passive Income & Dividend Calculator', pillar: 2, live: true, url: '/tools/passive-income' },
+    'fire':           { id: 'fire', title: 'FIRE & Freedom Planner', pillar: 3, live: true, url: '/tools/fire' },
     'lifestyle':      { id: 'lifestyle', title: 'Lifestyle Freedom Calculator', pillar: 3, live: false },
     'portfolio-opt':  { id: 'portfolio-opt', title: 'Portfolio Allocation Optimiser', pillar: 4, live: false },
     'mortgage':       { id: 'mortgage', title: 'Mortgage vs Invest Calculator', pillar: 4, live: false },

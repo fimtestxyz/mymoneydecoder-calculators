@@ -30,11 +30,11 @@
       <div class="nav-drop">
         <button class="nav-link nav-drop-btn active" type="button" data-nav-dropdown aria-expanded="false" aria-haspopup="true">Tools <span class="chev" aria-hidden="true"></span></button>
         <div class="nav-panel" hidden>
-          <a class="nav-panel-item" href="assessment.html">Discover Your Profile</a>
-          <a class="nav-panel-item" href="fire.html">FIRE Planner</a>
-          <a class="nav-panel-item" href="passive-income.html">Passive Income</a>
-          <a class="nav-panel-item" href="net-worth.html">Net Worth</a>
-          <a class="nav-panel-item" href="report.html">My Wealth Report</a>
+          <a class="nav-panel-item" href="/tools/assessment">Discover Your Profile</a>
+          <a class="nav-panel-item" href="/tools/fire">FIRE Planner</a>
+          <a class="nav-panel-item" href="/tools/passive-income">Passive Income</a>
+          <a class="nav-panel-item" href="/tools/net-worth">Net Worth</a>
+          <a class="nav-panel-item" href="/tools/report">My Wealth Report</a>
           <a class="nav-panel-item nav-panel-more" href="https://mymoneydecoder.com/tools">Browse all tools →</a>
         </div>
       </div>
@@ -55,11 +55,11 @@
     <a class="nav-m-sub" href="https://mymoneydecoder.com/wealth-preservation"><span class="num">05</span> Wealth Preservation</a>
     <a class="nav-m-sub" href="https://mymoneydecoder.com/life-and-money"><span class="num">06</span> Life &amp; Money</a>
     <p class="nav-m-label">Tools</p>
-    <a class="nav-m-sub" href="assessment.html">Discover Your Profile</a>
-    <a class="nav-m-sub" href="fire.html">FIRE Planner</a>
-    <a class="nav-m-sub" href="passive-income.html">Passive Income</a>
-    <a class="nav-m-sub" href="net-worth.html">Net Worth</a>
-    <a class="nav-m-sub" href="report.html">My Wealth Report</a>
+    <a class="nav-m-sub" href="/tools/assessment">Discover Your Profile</a>
+    <a class="nav-m-sub" href="/tools/fire">FIRE Planner</a>
+    <a class="nav-m-sub" href="/tools/passive-income">Passive Income</a>
+    <a class="nav-m-sub" href="/tools/net-worth">Net Worth</a>
+    <a class="nav-m-sub" href="/tools/report">My Wealth Report</a>
     <a class="nav-m-sub nav-m-more" href="https://mymoneydecoder.com/tools">Browse all tools →</a>
     <a class="nav-m-link" href="https://mymoneydecoder.com/my-story">My Story</a>
     <a class="nav-m-link" href="https://mymoneydecoder.com/articles">Resources</a>
@@ -152,7 +152,7 @@
       nw.total, MMDApp.fmtSGD);
   } else {
     document.getElementById('nw-body').innerHTML =
-      '<p class="empty-note">No net-worth numbers yet.</p><p><a href="net-worth.html">Open the Net Worth Decoder →</a></p>';
+      '<p class="empty-note">No net-worth numbers yet.</p><p><a href="/tools/net-worth">Open the Net Worth Decoder →</a></p>';
   }
 
   // Passive income
@@ -176,7 +176,7 @@
       pi.genuineMonthly, MMDApp.fmtSGD);
   } else {
     document.getElementById('pi-body').innerHTML =
-      '<p class="empty-note">No portfolio numbers yet.</p><p><a href="passive-income.html">Open the Passive Income Calculator →</a></p>';
+      '<p class="empty-note">No portfolio numbers yet.</p><p><a href="/tools/passive-income">Open the Passive Income Calculator →</a></p>';
   }
 
   // FIRE progress — use the same flavour the user picked in the FIRE
@@ -208,26 +208,26 @@
       f.fireNumber, MMDApp.fmtSGD);
   } else {
     document.getElementById('fire-body').innerHTML =
-      '<p class="empty-note">No FIRE numbers yet — expenses and portfolio are needed.</p><p><a href="fire.html">Open the FIRE &amp; Freedom Planner →</a></p>';
+      '<p class="empty-note">No FIRE numbers yet — expenses and portfolio are needed.</p><p><a href="/tools/fire">Open the FIRE &amp; Freedom Planner →</a></p>';
   }
 
   // Next steps — HTML for the page, plain text for the export.
   var next = [];
   var nextText = [];
   if (!has('cash') && !has('investments')) {
-    next.push('Start with the <a href="net-worth.html">Net Worth Decoder</a> — know where you stand first.');
+    next.push('Start with the <a href="/tools/net-worth">Net Worth Decoder</a> — know where you stand first.');
     nextText.push('Start with the Net Worth Decoder — know where you stand first.');
   } else if (!has('portfolioValue') || !has('dividendYield')) {
-    next.push('Run the <a href="passive-income.html">Passive Income Calculator</a> to see what your investments pay you.');
+    next.push('Run the <a href="/tools/passive-income">Passive Income Calculator</a> to see what your investments pay you.');
     nextText.push('Run the Passive Income Calculator to see what your investments pay you.');
   } else if (!has('annualExpenses')) {
-    next.push('Open the <a href="fire.html">FIRE Planner</a> and enter your annual expenses to find your FIRE number.');
+    next.push('Open the <a href="/tools/fire">FIRE Planner</a> and enter your annual expenses to find your FIRE number.');
     nextText.push('Open the FIRE Planner and enter your annual expenses to find your FIRE number.');
   } else {
     next.push('Your three live calculators are filled in. Next wave: Wealth Compounding, Mortgage vs Invest, and Career Freedom.');
     nextText.push('Your three live calculators are filled in. Next wave: Wealth Compounding, Mortgage vs Invest, and Career Freedom.');
   }
-  next.push('Take the <a href="assessment.html">Wealth Profile Assessment</a> any time your situation changes — it re-ranks the tools for you.');
+  next.push('Take the <a href="/tools/assessment">Wealth Profile Assessment</a> any time your situation changes — it re-ranks the tools for you.');
   nextText.push('Take the Wealth Profile Assessment any time your situation changes — it re-ranks the tools for you.');
   document.getElementById('next-body').innerHTML = next.map(function (n) {
     return '<p class="insight">' + n + '</p>';
