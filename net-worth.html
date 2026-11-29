@@ -161,13 +161,14 @@
       mortgage: MMDApp.readNumber('in-mortgage'),
       otherLiabilities: MMDApp.readNumber('in-other')
     });
-    document.getElementById('out-total').textContent = MMDApp.fmtSGD(r.total);
-    document.getElementById('out-investable').textContent = MMDApp.fmtSGD(r.investable);
-    document.getElementById('out-liquid').textContent = MMDApp.fmtSGD(r.liquid);
-    document.getElementById('out-gross').textContent = MMDApp.fmtSGD(r.grossAssets);
-    document.getElementById('out-liab').textContent = MMDApp.fmtSGD(r.liabilities);
+    // Headline figures spring to the new value (600ms).
+    MMDApp.tweenNumber(document.getElementById('out-total'), r.total, MMDApp.fmtSGD);
+    MMDApp.tweenNumber(document.getElementById('out-investable'), r.investable, MMDApp.fmtSGD);
+    MMDApp.tweenNumber(document.getElementById('out-liquid'), r.liquid, MMDApp.fmtSGD);
+    MMDApp.tweenNumber(document.getElementById('out-gross'), r.grossAssets, MMDApp.fmtSGD);
+    MMDApp.tweenNumber(document.getElementById('out-liab'), r.liabilities, MMDApp.fmtSGD);
     var dtaEl = document.getElementById('out-dta');
-    dtaEl.textContent = MMDApp.fmtPct(r.debtToAsset);
+    MMDApp.tweenNumber(dtaEl, r.debtToAsset, function (v) { return MMDApp.fmtPct(v); });
     dtaEl.className = 'v ' + (r.debtToAsset > 0.5 ? 'bad' : r.debtToAsset < 0.3 ? 'good' : '');
     MMDApp.donut(document.getElementById('donut'), [
       { label: 'Cash & deposits', value: MMDApp.readNumber('in-cash') },

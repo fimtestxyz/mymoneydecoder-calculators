@@ -211,16 +211,18 @@
       partTimeMonthly: MMDApp.readNumber('in-parttime'),
       targetMonthlyIncome: MMDApp.readNumber('in-target-income')
     });
-    document.getElementById('out-fire-number').textContent = MMDApp.fmtSGD(r.fireNumber);
+    // Headline figures spring to the new value (600ms); the age and
+    // longevity strings are composite text, so they set directly.
+    MMDApp.tweenNumber(document.getElementById('out-fire-number'), r.fireNumber, MMDApp.fmtSGD);
     var ageEl = document.getElementById('out-fire-age');
     ageEl.textContent = r.fireAge === null ? 'Not on this path' : 'Age ' + r.fireAge + ' (' + r.yearsToFire + ' yrs)';
     ageEl.className = 'v ' + (r.fireAge !== null ? 'good' : 'bad');
-    document.getElementById('out-gap').textContent = MMDApp.fmtSGD(r.freedomGap);
+    MMDApp.tweenNumber(document.getElementById('out-gap'), r.freedomGap, MMDApp.fmtSGD);
     var cov = document.getElementById('out-coverage');
-    cov.textContent = MMDApp.fmtPct(r.coverage, 0);
+    MMDApp.tweenNumber(cov, r.coverage, function (v) { return MMDApp.fmtPct(v, 0); });
     cov.className = 'v ' + (r.coverage >= 1 ? 'good' : '');
     document.getElementById('out-longevity').textContent = MMDApp.fmtYears(r.longevityYears);
-    document.getElementById('out-coast').textContent = MMDApp.fmtSGD(r.coastNumber);
+    MMDApp.tweenNumber(document.getElementById('out-coast'), r.coastNumber, MMDApp.fmtSGD);
     var pts = r.projection.map(function (p) { return { x: p.year, y: p.value }; });
     MMDApp.lineChart(document.getElementById('chart'), pts, {
       targetY: r.fireNumber, targetLabel: 'FIRE number ' + MMDApp.fmtSGD(r.fireNumber),

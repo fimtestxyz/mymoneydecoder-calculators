@@ -167,13 +167,16 @@
       divGrowthPct: MMDApp.readNumber('in-growth'),
       annualExpenses: MMDApp.readNumber('in-expenses')
     });
-    document.getElementById('out-annual').textContent = MMDApp.fmtSGD(r.annualDist);
-    document.getElementById('out-monthly').textContent = MMDApp.fmtSGD(r.monthlyDist);
-    document.getElementById('out-genuine').textContent = MMDApp.fmtSGD(r.genuineAnnual);
-    document.getElementById('out-genuine-head').textContent = MMDApp.fmtSGD(r.genuineAnnual);
-    document.getElementById('out-genuine-mo').textContent = MMDApp.fmtSGD(r.genuineMonthly);
+    // Headline figures spring to the new value (600ms); coverage is
+    // 'Enter expenses' (not a number) until expenses are entered.
+    MMDApp.tweenNumber(document.getElementById('out-annual'), r.annualDist, MMDApp.fmtSGD);
+    MMDApp.tweenNumber(document.getElementById('out-monthly'), r.monthlyDist, MMDApp.fmtSGD);
+    MMDApp.tweenNumber(document.getElementById('out-genuine'), r.genuineAnnual, MMDApp.fmtSGD);
+    MMDApp.tweenNumber(document.getElementById('out-genuine-head'), r.genuineAnnual, MMDApp.fmtSGD);
+    MMDApp.tweenNumber(document.getElementById('out-genuine-mo'), r.genuineMonthly, MMDApp.fmtSGD);
     var cov = document.getElementById('out-coverage');
-    cov.textContent = r.coverage === null ? 'Enter expenses' : MMDApp.fmtPct(r.coverage, 0);
+    if (r.coverage === null) cov.textContent = 'Enter expenses';
+    else MMDApp.tweenNumber(cov, r.coverage, function (v) { return MMDApp.fmtPct(v, 0); });
     cov.className = 'v ' + (r.coverage === null ? '' : r.coverage >= 1 ? 'good' : 'bad');
     MMDApp.barRows(document.getElementById('projection-bars'),
       r.projection.map(function (p) {

@@ -180,6 +180,9 @@
     lastAnswers = Object.assign({}, answers);
     document.getElementById('quiz').hidden = true;
     document.getElementById('result').hidden = false;
+    // The assessment has no numeric score to tween (persona text only),
+    // so the result panel itself fades and rises in on show (400ms).
+    MMDApp.revealNow(document.getElementById('result'));
     document.getElementById('persona-name').textContent = 'Your profile: ' + r.persona.name;
     document.getElementById('persona-tagline').textContent = r.persona.tagline;
     document.getElementById('persona-question').textContent = r.persona.question;

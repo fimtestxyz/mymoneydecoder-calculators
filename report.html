@@ -141,10 +141,15 @@
       mortgage: MMDApp.get('mortgage', 0), otherLiabilities: MMDApp.get('otherLiabilities', 0)
     });
     document.getElementById('nw-body').innerHTML =
-      '<p class="big-number">' + MMDApp.fmtSGD(nw.total) + ' <small>total net worth</small></p>' +
+      '<p class="big-number"><span data-tween>' + MMDApp.fmtSGD(nw.total) + '</span> <small>total net worth</small></p>' +
       '<div class="result-grid"><div class="stat"><div class="k">Investable</div><div class="v">' + MMDApp.fmtSGD(nw.investable) + '</div></div>' +
       '<div class="stat"><div class="k">Liquid</div><div class="v">' + MMDApp.fmtSGD(nw.liquid) + '</div></div>' +
       '<div class="stat"><div class="k">Debt-to-asset</div><div class="v">' + MMDApp.fmtPct(nw.debtToAsset) + '</div></div></div>';
+    // Headline figure counts up from S$0 the first time it scrolls into
+    // view (600ms); the small stats beside it set instantly.
+    MMDApp.countUpOnView(
+      document.getElementById('nw-body').querySelector('[data-tween]'),
+      nw.total, MMDApp.fmtSGD);
   } else {
     document.getElementById('nw-body').innerHTML =
       '<p class="empty-note">No net-worth numbers yet.</p><p><a href="net-worth.html">Open the Net Worth Decoder →</a></p>';
@@ -162,10 +167,13 @@
     });
     var cov = pi.coverage === null ? '—' : MMDApp.fmtPct(pi.coverage, 0);
     document.getElementById('pi-body').innerHTML =
-      '<p class="big-number">' + MMDApp.fmtSGD(pi.genuineMonthly) + ' <small>genuine monthly income</small></p>' +
+      '<p class="big-number"><span data-tween>' + MMDApp.fmtSGD(pi.genuineMonthly) + '</span> <small>genuine monthly income</small></p>' +
       '<div class="result-grid"><div class="stat"><div class="k">Annual distributions</div><div class="v">' + MMDApp.fmtSGD(pi.annualDist) + '</div></div>' +
       '<div class="stat"><div class="k">Genuine annual income</div><div class="v">' + MMDApp.fmtSGD(pi.genuineAnnual) + '</div></div>' +
       '<div class="stat"><div class="k">Covers expenses</div><div class="v">' + cov + '</div></div></div>';
+    MMDApp.countUpOnView(
+      document.getElementById('pi-body').querySelector('[data-tween]'),
+      pi.genuineMonthly, MMDApp.fmtSGD);
   } else {
     document.getElementById('pi-body').innerHTML =
       '<p class="empty-note">No portfolio numbers yet.</p><p><a href="passive-income.html">Open the Passive Income Calculator →</a></p>';
@@ -191,10 +199,13 @@
     });
     var pctThere = f.fireNumber > 0 ? f.coverage : 0;
     document.getElementById('fire-body').innerHTML =
-      '<p class="big-number">' + MMDApp.fmtSGD(f.fireNumber) + ' <small>your FIRE number · ' + (MODE_LABEL[fireMode] || 'Traditional FIRE') + '</small></p>' +
+      '<p class="big-number"><span data-tween>' + MMDApp.fmtSGD(f.fireNumber) + '</span> <small>your FIRE number · ' + (MODE_LABEL[fireMode] || 'Traditional FIRE') + '</small></p>' +
       '<div class="result-grid"><div class="stat"><div class="k">There today</div><div class="v">' + MMDApp.fmtPct(pctThere, 0) + '</div></div>' +
       '<div class="stat"><div class="k">Earliest FIRE age</div><div class="v">' + (f.fireAge === null ? 'Not on this path' : 'Age ' + f.fireAge) + '</div></div>' +
       '<div class="stat"><div class="k">Freedom gap</div><div class="v">' + MMDApp.fmtSGD(f.freedomGap) + '</div></div></div>';
+    MMDApp.countUpOnView(
+      document.getElementById('fire-body').querySelector('[data-tween]'),
+      f.fireNumber, MMDApp.fmtSGD);
   } else {
     document.getElementById('fire-body').innerHTML =
       '<p class="empty-note">No FIRE numbers yet — expenses and portfolio are needed.</p><p><a href="fire.html">Open the FIRE &amp; Freedom Planner →</a></p>';

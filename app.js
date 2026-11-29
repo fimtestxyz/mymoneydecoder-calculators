@@ -851,6 +851,21 @@
     }).join('');
   }
   // Simple SVG line chart. points: [{x, y}], targetY: optional dashed line.
+  // Draw-in: on the FIRST render the main line draws itself once
+  // (~800ms, CSS stroke-dashoffset) when the chart scrolls into view —
+  // the same pattern as the main site's calculator charts (FireChart /
+  // FreedomChart). The line is rendered with pathLength="1" and the
+  // .chart-line class, which hides it (dashoffset 1); an
+  // IntersectionObserver adds .is-drawn the first time the chart is
+  // visible, and el._mmdChartDrawn remembers it. Every later re-render
+  // (inputs re-render the chart on each change) draws the line fully,
+  // with no dash attributes and no animation — re-drawing on every
+  // keystroke would be constant motion. Reduced motion, or no
+  // IntersectionObserver, renders the line fully drawn immediately.
+  // Only the main line animates: the red dashed target line, end dot
+  // and axis labels are static. stroke-dashoffset is paint-only (no
+  // layout), the one exception to the transform/opacity-only rule, named
+  // explicitly by the brief.
   function lineChart(el, points, opts) {
     if (!el || !points.length) return;
     opts = opts || {};
@@ -872,13 +887,208 @@
         (opts.targetLabel || '') + '</text>';
     }
     var end = points[points.length - 1];
+    var animate = el._mmdChartDrawn !== true &&
+      !prefersReducedMotion() && typeof IntersectionObserver !== 'undefined';
+    var lineAttrs = animate ? ' pathLength="1" class="chart-line"' : '';
     el.innerHTML = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img">' +
       target +
-      '<path d="' + line + '" fill="none" stroke="#0e6b4a" stroke-width="2.5"/>' +
+      '<path d="' + line + '" fill="none" stroke="#0e6b4a" stroke-width="2.5"' + lineAttrs + '/>' +
       '<circle cx="' + X(end.x) + '" cy="' + Y(end.y) + '" r="4" fill="#0e6b4a"/>' +
       '<text x="' + padL + '" y="' + (H - 8) + '" font-size="11" fill="#6b7688">' + (opts.xLabelStart || '') + '</text>' +
       '<text x="' + (W - padR) + '" y="' + (H - 8) + '" font-size="11" fill="#6b7688" text-anchor="end">' + (opts.xLabelEnd || '') + '</text>' +
       '</svg>';
+    if (!animate) {
+      el._mmdChartDrawn = true;
+      return;
+    }
+    // Disconnect a stale observer from an earlier render of this chart
+    // (input changes re-render while the chart is still below the fold).
+    if (el._mmdChartObs && typeof el._mmdChartObs.disconnect === 'function') {
+      el._mmdChartObs.disconnect();
+    }
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting && el._mmdChartObs === obs &&
+          el._mmdChartDrawn !== true) {
+          el._mmdChartDrawn = true;
+          obs.disconnect();
+          var path = el.querySelector ? el.querySelector('.chart-line') : null;
+          if (path) path.classList.add('is-drawn');
+        }
+      });
+    }, { threshold: 0.2 });
+    el._mmdChartObs = obs;
+    obs.observe(el);
+  }
+
+  // ---- subtle motion: confirmation, not decoration -----------------------
+  // The site should feel like a knowledgeable advisor leaning in, not a
+  // brochure sitting still. Rules, from the brief: animate ONLY transform
+  // and opacity; micro-interactions 100-200ms, reveals 300-500ms,
+  // count-ups <=900ms; nothing moves until the user engages; max one
+  // motion event per viewport at a time; full prefers-reduced-motion
+  // fallback. No new dependency — IntersectionObserver + CSS transitions
+  // + requestAnimationFrame only.
+  //
+  // Chart-line draw: the brief prescribes SVG stroke-dashoffset for
+  // the chart line explicitly, and stroke-dashoffset is paint-only (no
+  // layout), so it is the one exception to the transform/opacity-only
+  // rule. See lineChart above: the line draws once on first view, and
+  // later re-renders are fully drawn with no animation. The assessment
+  // quiz has no numeric score to tween (persona text only), so its
+  // result panel gets a reveal on show instead. There is no Calculate
+  // button on these pages (results update live), so the spring tween
+  // below IS the confirmation — no skeleton shimmer.
+  var TWEEN_MS = 600;
+  function prefersReducedMotion() {
+    return typeof root.matchMedia === 'function' &&
+      root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  // easeOutBack: the spring overshoot of cubic-bezier(0.34, 1.56, 0.64, 1).
+  // Rises a touch past the target, then settles — the result feels
+  // responsive without ever spinning.
+  function easeOutBack(t) {
+    var c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+  function cancelTween(el) {
+    if (el._mmdTweenRaf !== undefined && el._mmdTweenRaf !== null &&
+      typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(el._mmdTweenRaf);
+    }
+    el._mmdTweenRaf = null;
+  }
+  // Core tween: from -> to over TWEEN_MS, formatted with formatFn on
+  // every frame. The FINAL frame always writes format(to) exactly, so
+  // the displayed figure can never drift from the computed one.
+  function tweenFromTo(el, from, to, formatFn) {
+    cancelTween(el);
+    if (typeof requestAnimationFrame !== 'function') {
+      el.textContent = formatFn(to);
+      el._mmdTweenValue = to;
+      return;
+    }
+    var start = null;
+    function frame(ts) {
+      if (start === null) start = ts;
+      var p = Math.min(1, (ts - start) / TWEEN_MS);
+      var v = from + (to - from) * easeOutBack(p);
+      el._mmdTweenValue = v;
+      el.textContent = formatFn(v);
+      if (p < 1) {
+        el._mmdTweenRaf = requestAnimationFrame(frame);
+      } else {
+        el._mmdTweenRaf = null;
+        el._mmdTweenValue = to;
+        el.textContent = formatFn(to);
+      }
+    }
+    el._mmdTweenRaf = requestAnimationFrame(frame);
+  }
+  // tweenNumber: the live-update path. The FIRST call per element sets
+  // the value instantly (page load stays silent); later calls tween from
+  // the currently displayed value, so rapid typing retargets smoothly
+  // instead of restarting from the old target. Reduced motion, or a
+  // non-finite target, sets the final value instantly.
+  function tweenNumber(el, to, formatFn) {
+    if (!el) return;
+    var format = formatFn || fmtSGD;
+    if (!Number.isFinite(to) || prefersReducedMotion()) {
+      cancelTween(el);
+      el.textContent = format(to);
+      delete el._mmdTweenValue;
+      return;
+    }
+    var from = (typeof el._mmdTweenValue === 'number' &&
+      Number.isFinite(el._mmdTweenValue)) ? el._mmdTweenValue : to;
+    if (from === to) {
+      el.textContent = format(to);
+      el._mmdTweenValue = to;
+      return;
+    }
+    tweenFromTo(el, from, to, format);
+  }
+  // countUpOnView: the report's headline figures. Starts at format(0)
+  // and counts up to the computed value the first time the element
+  // scrolls into view (40% visible); never re-runs. Reduced motion, or
+  // no IntersectionObserver, shows the final value immediately.
+  function countUpOnView(el, to, formatFn) {
+    if (!el || !Number.isFinite(to)) return;
+    var format = formatFn || fmtSGD;
+    if (prefersReducedMotion() || typeof IntersectionObserver === 'undefined') {
+      el.textContent = format(to);
+      return;
+    }
+    el.textContent = format(0);
+    var done = false;
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting && !done) {
+          done = true;
+          obs.disconnect();
+          tweenFromTo(el, 0, to, format);
+        }
+      });
+    }, { threshold: 0.4 });
+    obs.observe(el);
+  }
+  // initReveal: staggered fade-and-rise on scroll. Elements are tagged
+  // with .reveal by JS (never in markup, so no-JS still shows content),
+  // then .reveal-visible is added ONCE when the block enters the
+  // viewport — never removed on scroll-up. Siblings in one parent get a
+  // 40ms stagger. The first section.card on a page is the input form and
+  // is left alone; the navbar and headers are never tagged. Reduced
+  // motion, or no IntersectionObserver, reveals everything instantly.
+  function initReveal() {
+    var grids = document.querySelectorAll('.wrap .grid .card');
+    var sections = document.querySelectorAll('.wrap section.card');
+    var els = [];
+    grids.forEach(function (el) { els.push(el); });
+    sections.forEach(function (el, i) { if (i > 0) els.push(el); });
+    if (!els.length) return;
+    if (prefersReducedMotion() || typeof IntersectionObserver === 'undefined') {
+      els.forEach(function (el) { el.classList.add('reveal-visible'); });
+      return;
+    }
+    els.forEach(function (el) { el.classList.add('reveal'); });
+    // Stagger: 40ms per block within each parent group, so cards in one
+    // row rise one after another instead of all at once.
+    var byParent = [];
+    els.forEach(function (el) {
+      if (!el.parentNode) return;
+      var g = null;
+      for (var i = 0; i < byParent.length; i++) {
+        if (byParent[i].parent === el.parentNode) { g = byParent[i]; break; }
+      }
+      if (!g) { g = { parent: el.parentNode, items: [] }; byParent.push(g); }
+      g.items.push(el);
+    });
+    byParent.forEach(function (g) {
+      g.items.forEach(function (el, i) {
+        if (i > 0) el.style.transitionDelay = (i * 40) + 'ms';
+      });
+    });
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('reveal-visible');
+          obs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    els.forEach(function (el) { obs.observe(el); });
+  }
+  // revealNow: for panels shown by a user action (the assessment result).
+  // Adds .reveal, then .reveal-visible on the next frame so the 400ms
+  // fade-rise actually transitions. Instant under reduced motion.
+  function revealNow(el) {
+    if (!el) return;
+    if (prefersReducedMotion() || typeof requestAnimationFrame !== 'function') {
+      el.classList.add('reveal-visible');
+      return;
+    }
+    el.classList.add('reveal');
+    requestAnimationFrame(function () { el.classList.add('reveal-visible'); });
   }
 
   // ---- site nav (mirrors the main site navbar) ---------------------------
@@ -953,6 +1163,7 @@
     refreshConsentUI();
     wireConsentUI();
     initNav();
+    initReveal();
   });
 
   root.MMDApp = { get: get, set: set, remove: remove, clearAll: clearAll,
@@ -966,5 +1177,8 @@
     buildSummaryPng: buildSummaryPng, downloadSummaryPng: downloadSummaryPng,
     downloadText: downloadText,
     copyText: copyText, showNote: showNote, wireExport: wireExport,
-    donut: donut, barRows: barRows, lineChart: lineChart };
+    donut: donut, barRows: barRows, lineChart: lineChart,
+    tweenNumber: tweenNumber, countUpOnView: countUpOnView,
+    initReveal: initReveal, revealNow: revealNow,
+    prefersReducedMotion: prefersReducedMotion };
 })(typeof window !== 'undefined' ? window : globalThis);

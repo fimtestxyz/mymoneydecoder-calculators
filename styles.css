@@ -205,3 +205,60 @@ p { margin: 0 0 0.8em; }
 /* Footer */
 .site-footer { border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--muted); font-size: 0.88rem; }
 .kicker { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+
+/* ---- Subtle motion: confirmation, not decoration ----------------------- */
+/* Transform and opacity only — never layout properties. Micro-interactions
+   100–200ms, reveals 300–500ms, count-ups <=900ms (JS). Nothing moves
+   until the user engages; no parallax, no tilt, no carousels, no
+   entrance animation on the logo/nav. */
+
+/* Press state (150ms): buttons answer the tap. */
+.btn, .mode-btn, .q-opt { transition: transform 150ms ease-out; }
+.btn:active, .mode-btn:active, .q-opt:active { transform: scale(0.97); }
+/* Hub card links press too (inline-block so transform applies). */
+.grid .card a { display: inline-block; transition: transform 150ms ease-out; }
+.grid .card a:active { transform: scale(0.98); }
+
+/* Scroll reveal: fade-and-rise, 400ms ease-out, 40ms stagger per block
+   (stagger set inline by JS). .reveal is added by JS only — without JS
+   the content is simply visible. */
+.reveal { opacity: 0; transform: translateY(8px);
+  transition: opacity 400ms ease-out, transform 400ms ease-out; }
+.reveal-visible { opacity: 1; transform: translateY(0); }
+
+/* Link underline that draws on hover (300ms) instead of snapping.
+   Content links only — never buttons or nav. The underline is a
+   ::after scaled on the X axis (transform-only); the resting state
+   keeps the green link colour so links stay recognisable. */
+.wrap p a, .wrap li a, .site-footer a { position: relative; text-decoration: none; }
+.wrap p a::after, .wrap li a::after, .site-footer a::after {
+  content: ""; position: absolute; left: 0; bottom: -1px;
+  width: 100%; height: 1.5px; background: currentColor;
+  transform: scaleX(0); transform-origin: left center;
+  transition: transform 300ms ease-out; }
+.wrap p a:hover::after, .wrap li a:hover::after,
+.site-footer a:hover::after { transform: scaleX(1); }
+
+/* Chart line draw-in: the main projection line draws itself once
+   (~800ms) when the chart enters the viewport. pathLength="1" in the
+   SVG markup normalises the dash to the path length; only the line
+   animates — the red dashed target line, end dot and axis labels stay
+   static. stroke-dashoffset is paint-only (no layout), the one exception
+   to the transform/opacity-only rule, prescribed explicitly by the brief.
+   The line is fully drawn on every later re-render (no dash attributes),
+   and under reduced motion it is never armed in the first place. */
+.chart-line { stroke-dasharray: 1; stroke-dashoffset: 1;
+  transition: stroke-dashoffset 800ms ease-out; }
+.chart-line.is-drawn { stroke-dashoffset: 0; }
+
+/* Reduced motion: everything becomes instant — reveals are simply
+   visible, tweens are set to their final value by the JS guard, and
+   press states do not scale. */
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .btn, .mode-btn, .q-opt, .grid .card a { transition: none; }
+  .btn:active, .mode-btn:active, .q-opt:active,
+  .grid .card a:active { transform: none; }
+  .wrap p a::after, .wrap li a::after, .site-footer a::after { transition: none; }
+  .chart-line { transition: none; }
+}
