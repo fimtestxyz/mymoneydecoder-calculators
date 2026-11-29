@@ -160,18 +160,41 @@ test('remove deletes a store key', () => {
 });
 
 // ---- export summary builder ----------------------------------------------
-test('buildSummaryText carries title, date, lines and the disclaimer', () => {
+// Brand header first (identical to the native calculators): brand + tagline,
+// site URL, blank line, title, date, lines, ---, disclaimer.
+test('buildSummaryText carries the brand header, title, date, lines and disclaimer', () => {
   const MMDApp = loadApp({});
   const text = MMDApp.buildSummaryText('FIRE & Freedom Planner', [
     'FIRE number: S$1,250,000',
     'Earliest FIRE age: Age 48',
   ]);
-  assert.match(text, /MyMoneyDecoder — FIRE & Freedom Planner/);
+  assert.ok(text.startsWith(
+    'MyMoneyDecoder — Decode Money. Design Freedom.\nmymoneydecoder.com\n\n'),
+    'must start with the brand line + site URL');
+  assert.match(text, /FIRE & Freedom Planner/);
   assert.match(text, /FIRE number: S\$1,250,000/);
   assert.match(text, /Earliest FIRE age: Age 48/);
   assert.match(text, new RegExp(String(new Date().getFullYear())));
   assert.match(text, /educational tools, not financial advice/);
   assert.match(text, /licensed adviser/);
+});
+
+test('buildSummaryText orders brand, URL, title, date, divider', () => {
+  const MMDApp = loadApp({});
+  const text = MMDApp.buildSummaryText('FIRE & Freedom Planner', ['FIRE number: S$1,250,000']);
+  const brand = text.indexOf('MyMoneyDecoder — Decode Money. Design Freedom.');
+  const url = text.indexOf('mymoneydecoder.com');
+  const title = text.indexOf('FIRE & Freedom Planner');
+  const date = text.indexOf(new Date().toLocaleDateString('en-SG',
+    { day: 'numeric', month: 'long', year: 'numeric' }));
+  const divider = text.indexOf('\n---\n');
+  const disclaimer = text.indexOf('These calculators are educational tools');
+  assert.equal(brand, 0, 'brand line must be first');
+  assert.ok(brand < url && url < title && title < date,
+    'order must be brand, URL, title, date');
+  assert.ok(date < divider && divider < disclaimer, 'divider then disclaimer last');
+  assert.ok(!text.includes('MyMoneyDecoder — FIRE & Freedom Planner'),
+    'title must not repeat the brand prefix');
 });
 
 test('downloadText returns false without a browser (no window)', () => {
@@ -234,6 +257,14 @@ for (const page of EXPORT_PAGES) {
     assert.ok(html.includes('id="export-copy"'), 'missing Copy button');
     assert.ok(html.includes('id="action-note"'), 'missing action note');
     assert.ok(html.includes('MMDApp.wireExport(buildExport)'), 'wireExport not called');
+  });
+
+  test(`${page}: friendly export prompt sits above the action row`, () => {
+    const html = readFileSync(join(dir, page), 'utf8');
+    assert.ok(html.includes('Take your results with you'), 'missing prompt heading');
+    assert.ok(html.includes("It's made right here in your browser."), 'missing prompt line');
+    assert.ok(html.indexOf('Take your results with you') < html.indexOf('class="action-row"'),
+      'prompt must sit above the action row');
   });
 }
 

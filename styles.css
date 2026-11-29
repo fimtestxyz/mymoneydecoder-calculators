@@ -182,6 +182,11 @@ p { margin: 0 0 0.8em; }
 .action-note.error { color: var(--red); }
 .privacy-note { font-size: 0.85rem; color: var(--muted); margin: 10px 0 0; }
 
+/* Friendly export invitation above the action row: heading + one
+   inviting line, then the action row's own divider and buttons. */
+.export-prompt h3 { margin-bottom: 4px; }
+.export-prompt p { margin-bottom: 0; color: var(--muted); }
+
 /* Per-field clear (×): sits inside a money/percent input, visible only
    while the field has a value. One tap empties it so the user can type
    their own number; the input keeps right padding so typed text never

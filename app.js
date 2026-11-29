@@ -202,10 +202,14 @@
 
   // ---- export ------------------------------------------------------------
   // One shared shape for every downloadable / copyable summary.
+  // Brand header first (identical format to the native calculators), then
+  // the calculator title, the date, the lines, and the disclaimer.
   function buildSummaryText(title, lines) {
     var date = new Date().toLocaleDateString('en-SG', {
       day: 'numeric', month: 'long', year: 'numeric' });
-    return 'MyMoneyDecoder — ' + title + '\n' + date + '\n\n' +
+    return 'MyMoneyDecoder — Decode Money. Design Freedom.\n' +
+      'mymoneydecoder.com\n\n' +
+      title + '\n' + date + '\n\n' +
       lines.join('\n') + '\n\n---\n' + DISCLAIMER;
   }
   // Plain static-page download: build the text in JS, Blob + temp anchor.
