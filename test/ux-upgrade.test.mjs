@@ -391,6 +391,91 @@ test('assessment.html: no Clear button — Retake is its reset', () => {
   assert.ok(html.includes('id="retake"'));
 });
 
+// ---- inline icons on every actionable button ---------------------------
+// Icons are inline SVG (no icon font, no external file): the button's
+// inner HTML must hold an aria-hidden svg using currentColor, placed
+// before the text label. Removing an icon fails these tests.
+function buttonInner(html, id) {
+  const m = html.match(
+    new RegExp(`<button[^>]*id="${id}"[^>]*>([\\s\\S]*?)</button>`));
+  assert.ok(m, 'missing button #' + id);
+  return m[1];
+}
+
+function assertIcon(inner, label) {
+  assert.ok(inner.includes('<svg'), label + ': no icon');
+  assert.ok(inner.includes('aria-hidden="true"'), label + ': icon must be aria-hidden');
+  assert.ok(inner.includes('stroke="currentColor"'),
+    label + ': icon must use currentColor');
+  assert.ok(!inner.includes('<img'), label + ': icon must be inline SVG, not an image');
+}
+
+const ICON_BUTTONS = [
+  ['export-download', 'Download summary', 'M21 15v4'],
+  ['export-copy', 'Copy summary', 'M5 15H4'],
+  ['export-png', 'Download PNG', '21 15 16 10 5 21'],
+];
+for (const page of EXPORT_PAGES) {
+  test(`${page}: every export button carries its flat icon before the label`, () => {
+    const html = readFileSync(join(dir, page), 'utf8');
+    for (const [id, label, shape] of ICON_BUTTONS) {
+      const inner = buttonInner(html, id);
+      assertIcon(inner, `${page} #${id}`);
+      assert.ok(inner.includes(shape), `${page} #${id}: wrong icon shape`);
+      assert.ok(inner.includes(label), `${page} #${id}: label lost`);
+      assert.ok(inner.indexOf('<svg') < inner.indexOf(label),
+        `${page} #${id}: icon must precede the label`);
+    }
+  });
+}
+
+for (const page of ['fire.html', 'passive-income.html', 'net-worth.html', 'report.html']) {
+  test(`${page}: Clear and Clear-my-data buttons carry the reset icon`, () => {
+    const html = readFileSync(join(dir, page), 'utf8');
+    const clear = buttonInner(html, 'clear-btn');
+    assertIcon(clear, page + ' #clear-btn');
+    assert.ok(clear.includes('M3.51 15a9 9 0 1 0 2.13-9.36L1 10'),
+      page + ' #clear-btn: wrong icon shape');
+    assert.ok(clear.includes('Clear'), 'Clear label lost');
+    // Note: on report.html the Clear button itself also carries
+    // data-clear-data, so exclude it here — it was checked above.
+    const mine = [...html.matchAll(
+      /<button[^>]*data-clear-data[^>]*>([\s\S]*?)<\/button>/g)]
+      .filter((m) => !m[0].includes('id="clear-btn"'))
+      .map((m) => m[1]);
+    assert.ok(mine.length >= 1, page + ': missing Clear my data button');
+    for (const inner of mine) {
+      assertIcon(inner, page + ' Clear my data');
+      assert.ok(inner.includes('M3.51 15a9 9 0 1 0 2.13-9.36L1 10'),
+        page + ' Clear my data: wrong icon shape');
+      assert.ok(inner.includes('Clear my data'), 'Clear my data label lost');
+    }
+  });
+}
+
+test('assessment.html: Retake and the Back button carry icons', () => {
+  const html = readFileSync(join(dir, 'assessment.html'), 'utf8');
+  const retake = buttonInner(html, 'retake');
+  assertIcon(retake, 'assessment #retake');
+  assert.ok(retake.includes('M3.51 15a9 9 0 1 0 2.13-9.36L1 10'),
+    'assessment #retake: wrong icon shape');
+  assert.ok(retake.includes('Retake the assessment'), 'Retake label lost');
+  // The Back button is built by JS; its template must hold the icon.
+  assert.ok(html.includes('id="back-btn"'), 'missing Back button template');
+  assert.ok(!html.includes('← Back'), 'text arrow must be replaced by the icon');
+  const backTpl = html.match(/id="back-btn">([\s\S]*?)<\/button>/);
+  assert.ok(backTpl, 'Back button template not found');
+  assertIcon(backTpl[1], 'assessment Back');
+  assert.ok(backTpl[1].includes('15 18 9 12 15 6'), 'Back must use the chevron-left icon');
+  assert.ok(backTpl[1].includes('Back'), 'Back label lost');
+});
+
+test('styles.css aligns icons inside .btn buttons', () => {
+  const css = readFileSync(join(dir, 'styles.css'), 'utf8');
+  assert.ok(css.includes('.btn svg'), 'missing .btn svg alignment rule');
+  assert.ok(css.includes('vertical-align'), 'icon rule must vertically align the svg');
+});
+
 test('money and percent inputs are text with decimal keyboards', () => {
   const checks = [
     ['fire.html', ['in-expenses', 'in-portfolio', 'in-savings', 'in-return',

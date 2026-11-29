@@ -95,14 +95,14 @@
       <p>Want to keep this? Your summary has your inputs, your results and the assumptions behind them — download it or copy it. It's made right here in your browser.</p>
     </div>
     <div class="action-row">
-      <button class="btn" id="export-download" type="button">Download summary</button>
-      <button class="btn secondary" id="export-copy" type="button">Copy summary</button>
-      <button class="btn secondary" id="export-png" type="button">Download PNG</button>
+      <button class="btn" id="export-download" type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download summary</button>
+      <button class="btn secondary" id="export-copy" type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy summary</button>
+      <button class="btn secondary" id="export-png" type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>Download PNG</button>
       <span class="action-note" id="action-note" role="status" aria-live="polite"></span>
     </div>
     <p class="privacy-note">Your numbers stay in your browser — nothing is sent anywhere.</p>
     <p style="margin-top:16px">
-      <button class="btn secondary" id="retake" type="button">Retake the assessment</button>
+      <button class="btn secondary" id="retake" type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>Retake the assessment</button>
       &nbsp; <a class="btn" href="report.html">See My Wealth Report →</a>
     </p>
   </div>
@@ -160,7 +160,7 @@
         opt[0] + '">' + opt[1] + '</button>';
     });
     html += '</div>';
-    if (step > 0) html += '<button type="button" class="btn secondary small" id="back-btn">← Back</button>';
+    if (step > 0) html += '<button type="button" class="btn secondary small" id="back-btn"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>Back</button>';
     box.innerHTML = html;
     box.querySelectorAll('.q-opt').forEach(function (btn) {
       btn.addEventListener('click', function () {
