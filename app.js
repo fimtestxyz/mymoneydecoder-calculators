@@ -973,6 +973,16 @@
       if (start === null) start = ts;
       var p = Math.min(1, (ts - start) / TWEEN_MS);
       var v = from + (to - from) * easeOutBack(p);
+      // The spring overshoots ~10% past the target; when both endpoints
+      // are non-negative (every tweened figure on these pages: money,
+      // percents, years) an intermediate below zero is impossible — it
+      // only ever shows when a retarget jumps across orders of magnitude
+      // (typing expenses 60k -> 72k digit by digit swings FIRE coverage
+      // 33% -> 286% -> 3%, and the overshoot past the small target went
+      // negative: "-81%" was seen live). Clamp the frame to zero so the
+      // display can never show a negative figure; the final frame still
+      // lands exactly on `to`.
+      if (from >= 0 && to >= 0 && v < 0) v = 0;
       el._mmdTweenValue = v;
       el.textContent = formatFn(v);
       if (p < 1) {

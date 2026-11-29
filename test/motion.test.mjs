@@ -149,6 +149,61 @@ test('tweenNumber lands exactly on a percent value', () => {
   assert.equal(el.textContent, '33%');
 });
 
+// The spring overshoots ~10% past the target; when a retarget jumps
+// across orders of magnitude (typing expenses digit by digit swings FIRE
+// coverage 33% -> 286% -> 3%) the overshoot past a small target went
+// negative — "-81%" was seen live on the FIRE page. A tween between two
+// non-negative endpoints must never display a negative intermediate.
+test('tweenNumber never shows a negative percent while typing expenses 60k -> 72k', () => {
+  const { MMDApp, raf } = loadMotionApp({});
+  const el = makeEl('out-coverage');
+  const pct = (v) => MMDApp.fmtPct(v, 0);
+  const seen = [];
+  const step = (n) => {
+    for (let i = 0; i < n && raf.queue.length; i++) {
+      const job = raf.queue.shift();
+      raf.now += 16;
+      job.fn(raf.now);
+      seen.push(el.textContent);
+    }
+  };
+  // coverage = (portfolio 500k * 4% withdrawal) / annual expenses.
+  const cov = (expenses) => (expenses > 0 ? 20000 / expenses : 0);
+  MMDApp.tweenNumber(el, cov(60000), pct);
+  assert.equal(el.textContent, '33%');
+  // Clear the field, then type "72000" digit by digit, a few frames
+  // between keystrokes (the live "-81%" path).
+  MMDApp.tweenNumber(el, 0, pct);
+  step(40);
+  for (const exp of [7000, 72000, 720000, 7200000, 72000]) {
+    MMDApp.tweenNumber(el, cov(exp), pct);
+    step(6);
+  }
+  step(100);
+  assert.equal(el.textContent, '28%', 'lands exactly on the final coverage');
+  const negatives = seen.filter((s) => parseFloat(s) < 0);
+  assert.deepEqual(negatives, [], 'no negative intermediate, got: ' + negatives.join(', '));
+});
+
+test('tweenNumber clamps the spring overshoot at zero for a huge single retarget', () => {
+  const { MMDApp, raf } = loadMotionApp({});
+  const el = makeEl('out-coverage');
+  const pct = (v) => MMDApp.fmtPct(v, 0);
+  const seen = [];
+  MMDApp.tweenNumber(el, 2.857, pct); // first call: instant "286%"
+  assert.equal(el.textContent, '286%');
+  MMDApp.tweenNumber(el, 0.0278, pct); // one jump: 286% -> 3%
+  while (raf.queue.length) {
+    const job = raf.queue.shift();
+    raf.now += 16;
+    job.fn(raf.now);
+    seen.push(el.textContent);
+  }
+  assert.equal(el.textContent, '3%');
+  assert.ok(seen.some((s) => s === '0%'), 'overshoot is clamped at zero, not below it');
+  assert.deepEqual(seen.filter((s) => parseFloat(s) < 0), [], 'no negative intermediate');
+});
+
 test('tweenNumber first call sets instantly: silence on page load', () => {
   const { MMDApp, raf } = loadMotionApp({});
   const el = makeEl('out-total');
