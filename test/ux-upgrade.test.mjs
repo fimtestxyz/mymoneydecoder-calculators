@@ -360,6 +360,10 @@ for (const page of EXPORT_PAGES) {
     const html = readFileSync(join(dir, page), 'utf8');
     assert.ok(html.includes('id="export-download"'), 'missing Download button');
     assert.ok(html.includes('id="export-copy"'), 'missing Copy button');
+    assert.ok(html.includes('class="btn secondary" id="export-png"'),
+      'missing Download PNG button');
+    assert.ok(html.indexOf('id="export-copy"') < html.indexOf('id="export-png"'),
+      'PNG button must sit directly after Copy');
     assert.ok(html.includes('id="action-note"'), 'missing action note');
     assert.ok(html.includes('MMDApp.wireExport(buildExport)'), 'wireExport not called');
   });
@@ -573,4 +577,234 @@ test('styles.css defines the per-field × rules', () => {
   assert.ok(css.includes('.input-clear'), 'missing .input-clear');
   assert.ok(css.includes('.input-wrap.has-value .input-clear'), '× must show only with a value');
   assert.ok(css.includes('padding-right: 36px'), 'input needs room for the ×');
+});
+
+// ---- PNG export (Canvas 2D) ------------------------------------------------
+// Same summary as buildSummaryHtml, drawn with the same brand tokens.
+// Node has no canvas, so tests use a stub ctx that records fillText /
+// fillRect and measures text deterministically (0.6em per character) —
+// the same stub shape the native harness uses, so the two renderers can
+// be compared draw-for-draw.
+const PNG_SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+function makeFakeCtx() {
+  const ctx = {
+    _font: '16px sans-serif',
+    fillStyle: '',
+    globalAlpha: 1,
+    fillTextCalls: [],
+    fillRectCalls: [],
+    set font(v) { this._font = v; },
+    get font() { return this._font; },
+    measureText(text) {
+      const m = /(\d+(?:\.\d+)?)px/.exec(this._font || '');
+      const size = m ? parseFloat(m[1]) : 16;
+      return { width: String(text).length * size * 0.6 };
+    },
+    fillText(text, x, y) {
+      this.fillTextCalls.push({ text, x, y, font: this._font, fill: this.fillStyle });
+    },
+    fillRect(x, y, w, h) {
+      this.fillRectCalls.push({ x, y, w, h, fill: this.fillStyle });
+    },
+    scale() {},
+  };
+  return ctx;
+}
+
+function makeFakeCanvas(ctx, opts) {
+  opts = opts || {};
+  return {
+    width: 0,
+    height: 0,
+    _ctx: ctx,
+    _toBlobType: null,
+    getContext(kind) {
+      if (opts.noContext) return null;
+      return kind === '2d' ? this._ctx : null;
+    },
+    toBlob(cb, type) {
+      this._toBlobType = type;
+      cb(opts.nullBlob ? null : new Blob([Buffer.from(PNG_SIG)], { type: 'image/png' }));
+    },
+  };
+}
+
+const PNG_LINES = [
+  'Your Freedom Score: 47 / 100 — Progressing',
+  'Freedom Number: S$2,270,566',
+  'Projected Freedom Age: Age 58 · 2042',
+  'Freedom Gap: S$1,570,566 short',
+  'Passive Income Coverage: 6%',
+  'Emergency Liquidity: 6.3 months',
+  'Investable Assets: S$700,000',
+  'Net Worth: S$1,500,000',
+  '',
+  'Your inputs:',
+  '- Age now: 42; age you would like to be free: 55',
+  '- Country: Singapore; household: Married / partnered; dependants: 2; employment: Employed full-time',
+  '- Monthly take-home income: S$12,000',
+  '',
+  'Your assumptions:',
+  '- Inflation 3% a year; investment return 6% a year before freedom, 5% a year during freedom',
+  '- Plan until age 90',
+];
+
+function drawnText(ctx) {
+  return ctx.fillTextCalls.map((c) => c.text).join('\n');
+}
+
+function assertNoOverflow(ctx) {
+  for (const c of ctx.fillTextCalls) {
+    const m = /(\d+(?:\.\d+)?)px/.exec(c.font);
+    const size = m ? parseFloat(m[1]) : 16;
+    const w = c.text.length * size * 0.6;
+    assert.ok(w <= 864 + 0.001, 'text overflows the content width: ' + c.text);
+    assert.ok(c.x >= 0 && c.x + w <= 912 + 0.001,
+      'text crosses the page edge: ' + c.text);
+  }
+}
+
+test('buildSummaryPng draws every summary line onto a 2x canvas', () => {
+  const MMDApp = loadApp({});
+  const ctx = makeFakeCtx();
+  const canvas = makeFakeCanvas(ctx);
+  assert.equal(MMDApp.buildSummaryPng('My Freedom Plan', PNG_LINES, canvas), true);
+  assert.equal(canvas.width, 1920, 'logical width 960 at 2x scale');
+  assert.ok(canvas.height > 0 && canvas.height % 2 === 0,
+    'height is 2x a whole logical height');
+  const drawn = drawnText(ctx);
+  for (const bit of ['MyMoneyDecoder', 'Decode Money. Design Freedom.',
+    'mymoneydecoder.com', 'My Freedom Plan', 'Your Freedom Score', '47 / 100',
+    'Freedom Number', 'S$2,270,566', 'Projected Freedom Age', 'Age 58',
+    'Your inputs', 'Age now', '42', 'Monthly take-home income', 'S$12,000',
+    'Your assumptions', 'Inflation 3%', 'Plan until age 90',
+    'These calculators are educational tools', 'Generated on']) {
+    assert.ok(drawn.includes(bit), 'missing from canvas: ' + bit);
+  }
+  assert.ok(ctx.fillRectCalls.some((r) => r.fill === '#10233E' && r.w === 960 && r.h === 150),
+    'navy header band');
+  assert.ok(ctx.fillRectCalls.some((r) => r.fill === '#C5A66A' && r.w === 6),
+    'gold card border');
+  assert.ok(ctx.fillRectCalls.some((r) => r.fill === '#F7F6F1' && r.w === 960),
+    'ivory page background');
+  assertNoOverflow(ctx);
+});
+
+test('buildSummaryPng wraps long lines instead of overflowing', () => {
+  const MMDApp = loadApp({});
+  const longValue = 'word '.repeat(80).trim();
+  const ctx = makeFakeCtx();
+  const canvas = makeFakeCanvas(ctx);
+  assert.equal(MMDApp.buildSummaryPng('Wrap Test', [
+    'A very long label that keeps going: ' + longValue,
+    '',
+    'Notes:',
+    '- ' + longValue,
+  ], canvas), true);
+  const ys = new Set(ctx.fillTextCalls
+    .filter((c) => c.text.includes('word')).map((c) => c.y));
+  assert.ok(ys.size >= 3, 'long value should wrap onto 3+ lines, got ' + ys.size);
+  assertNoOverflow(ctx);
+  const ctx2 = makeFakeCtx();
+  const canvas2 = makeFakeCanvas(ctx2);
+  MMDApp.buildSummaryPng('Wrap Test', ['Short label: ok', '', 'Notes:', '- short'], canvas2);
+  assert.ok(ctx.fillTextCalls.length > ctx2.fillTextCalls.length,
+    'wrapping must add draw calls');
+});
+
+test('downloadSummaryPng downloads a .png blob with the PNG signature', async () => {
+  const MMDApp = loadApp({});
+  const ctx = makeFakeCtx();
+  const canvas = makeFakeCanvas(ctx);
+  let capturedBlob = null;
+  let anchor = null;
+  globalThis.document.createElement = (tag) => {
+    if (tag === 'canvas') return canvas;
+    anchor = { href: '', download: '', click() {} };
+    return anchor;
+  };
+  globalThis.document.body = { appendChild() {}, removeChild() {} };
+  globalThis.window = {
+    URL: {
+      createObjectURL(blob) { capturedBlob = blob; return 'blob:fake'; },
+      revokeObjectURL() {},
+    },
+    setTimeout: () => 0,
+  };
+  try {
+    const ok = await MMDApp.downloadSummaryPng(
+      'FIRE & Freedom Planner', PNG_LINES, 'My FIRE Plan — MyMoneyDecoder.html');
+    assert.equal(ok, true);
+    assert.equal(canvas._toBlobType, 'image/png');
+    assert.ok(anchor, 'anchor not created');
+    assert.equal(anchor.download, 'My FIRE Plan — MyMoneyDecoder.png');
+    assert.ok(capturedBlob, 'no blob passed to createObjectURL');
+    const bytes = new Uint8Array(await capturedBlob.arrayBuffer());
+    assert.deepEqual([...bytes.slice(0, 8)], PNG_SIG,
+      'blob must start with the PNG signature');
+  } finally {
+    delete globalThis.window;
+  }
+});
+
+test('buildSummaryPng returns false without a 2D context; downloadSummaryPng returns false on a null blob', async () => {
+  const MMDApp = loadApp({});
+  const noCtx = makeFakeCanvas(makeFakeCtx(), { noContext: true });
+  assert.equal(MMDApp.buildSummaryPng('T', ['A: 1'], noCtx), false);
+  assert.equal(MMDApp.buildSummaryPng('T', ['A: 1'], null), false);
+  assert.equal(MMDApp.buildSummaryPng('T', ['A: 1'], {}), false);
+  const ctx = makeFakeCtx();
+  const nullBlob = makeFakeCanvas(ctx, { nullBlob: true });
+  globalThis.document.createElement = (tag) => (
+    tag === 'canvas' ? nullBlob : { href: '', download: '', click() {} });
+  globalThis.document.body = { appendChild() {}, removeChild() {} };
+  globalThis.window = {
+    URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
+    setTimeout: () => 0,
+  };
+  try {
+    assert.equal(await MMDApp.downloadSummaryPng('T', ['A: 1'], 'T.html'), false);
+  } finally {
+    delete globalThis.window;
+  }
+});
+
+test('wireExport binds the PNG button and downloads a .png on click', async () => {
+  const mkBtn = () => {
+    const handlers = {};
+    return {
+      _handlers: handlers,
+      addEventListener: (type, fn) => { handlers[type] = fn; },
+    };
+  };
+  const dl = mkBtn(), cp = mkBtn(), png = mkBtn();
+  const note = { textContent: '', classList: { toggle() {} } };
+  const MMDApp = loadApp({
+    'export-download': dl, 'export-copy': cp, 'export-png': png, 'action-note': note,
+  });
+  const ctx = makeFakeCtx();
+  const canvas = makeFakeCanvas(ctx);
+  const anchor = { href: '', download: '', click() {} };
+  globalThis.document.createElement = (tag) => (tag === 'canvas' ? canvas : anchor);
+  globalThis.document.body = { appendChild() {}, removeChild() {} };
+  globalThis.window = {
+    URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
+    setTimeout: () => 0,
+  };
+  try {
+    MMDApp.wireExport(() => ({
+      title: 'FIRE & Freedom Planner',
+      filename: 'My FIRE Plan — MyMoneyDecoder.html',
+      lines: PNG_LINES,
+    }));
+    assert.ok(png._handlers.click, 'PNG button must get a click handler');
+    png._handlers.click();
+    await new Promise((r) => setImmediate(r));
+    assert.equal(anchor.download, 'My FIRE Plan — MyMoneyDecoder.png');
+    assert.equal(note.textContent, 'Downloaded ✓');
+    if (MMDApp.showNote._t) clearTimeout(MMDApp.showNote._t);
+  } finally {
+    delete globalThis.window;
+  }
 });

@@ -368,6 +368,334 @@
       '<p>Generated on ' + escapeHtml(date) + ' · mymoneydecoder.com</p>' +
       '</footer></main></body></html>';
   }
+  // ---- PNG export (Canvas 2D, no dependencies) -------------------------
+  // The same summary as buildSummaryHtml, drawn onto a canvas at 2x
+  // scale with the same brand tokens. Layout is a single pass over the
+  // parsed blocks: wrapping uses ctx.measureText, ops are collected with
+  // absolute positions, the canvas is then sized to the measured height,
+  // and the ops are drawn. Reuses parseSummaryLines, so PNG and HTML
+  // render identical blocks — keep in sync with the native calculators'
+  // renderExportPng in components/CalculatorExport.tsx.
+  var PNG_EXPORT_WIDTH = 960;
+  var PNG_EXPORT_SCALE = 2;
+  var PNG_FONT_FAMILY =
+    '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  var PNG_NAVY = '#10233E';
+  var PNG_IVORY = '#F7F6F1';
+  var PNG_GOLD = '#C5A66A';
+  var PNG_SLATE = '#334155';
+  var PNG_WHITE = '#FFFFFF';
+  var PNG_SEPARATOR = '#E8E4DA';
+  var PNG_FOOTER_LINE = '#DCE9E1';
+  var PNG_PAD_X = 48;
+  var PNG_CONTENT_W = 864;
+  var PNG_CONTENT_RIGHT = PNG_PAD_X + PNG_CONTENT_W;
+  var PNG_HEADER_H = 150;
+  function pngFont(size, bold) {
+    return (bold ? '700 ' : '') + size + 'px ' + PNG_FONT_FAMILY;
+  }
+  function pngMeasure(ctx, text, font) {
+    ctx.font = font;
+    return ctx.measureText(text).width;
+  }
+  // Greedy word wrap with bold-aware runs; a single word wider than the
+  // line is hard-split by characters so nothing can overflow the canvas.
+  function pngWrapRich(ctx, runs, fontSize, maxWidth) {
+    var words = [];
+    var i, j, run, parts;
+    for (i = 0; i < runs.length; i++) {
+      run = runs[i];
+      parts = run.text.split(/\s+/);
+      for (j = 0; j < parts.length; j++) {
+        if (parts[j] !== '') words.push({ text: parts[j], bold: run.bold });
+      }
+    }
+    var lines = [];
+    var line = [];
+    var width = 0;
+    var wi = 0;
+    while (wi < words.length) {
+      var word = words[wi];
+      var font = pngFont(fontSize, word.bold);
+      var ww = pngMeasure(ctx, word.text, font);
+      if (line.length === 0 && ww > maxWidth) {
+        var rest = word.text;
+        while (rest !== '') {
+          var take = 0;
+          var k;
+          for (k = 1; k <= rest.length; k++) {
+            if (pngMeasure(ctx, rest.slice(0, k), font) <= maxWidth) take = k;
+            else break;
+          }
+          if (take === 0) take = 1;
+          lines.push([{ text: rest.slice(0, take), bold: word.bold }]);
+          rest = rest.slice(take);
+        }
+        wi++;
+        continue;
+      }
+      var gap = line.length === 0 ? 0 : pngMeasure(ctx, ' ', font);
+      if (line.length > 0 && width + gap + ww > maxWidth) {
+        lines.push(line);
+        line = [];
+        width = 0;
+        continue;
+      }
+      line.push(word);
+      width += (line.length === 1 ? 0 : gap) + ww;
+      wi++;
+    }
+    if (line.length > 0) lines.push(line);
+    return lines;
+  }
+  // Single-style wrap: one fillText per line.
+  function pngWrap(ctx, text, fontSize, bold, maxWidth) {
+    var wrapped = pngWrapRich(ctx, [{ text: text, bold: bold }], fontSize, maxWidth);
+    var out = [];
+    var i, j, line;
+    for (i = 0; i < wrapped.length; i++) {
+      line = wrapped[i];
+      var s = '';
+      for (j = 0; j < line.length; j++) s += (s === '' ? '' : ' ') + line[j].text;
+      out.push(s);
+    }
+    return out;
+  }
+  // Draw one wrapped rich line, grouping same-bold words into one
+  // fillText per segment (bold label, then regular value).
+  function pngDrawRichLine(ctx, ops, line, x, baselineY, fontSize, fill) {
+    var cx = x;
+    var i = 0;
+    while (i < line.length) {
+      var bold = line[i].bold;
+      var j = i;
+      var text = '';
+      while (j < line.length && line[j].bold === bold) {
+        text += (text === '' ? '' : ' ') + line[j].text;
+        j++;
+      }
+      var font = pngFont(fontSize, bold);
+      if (text !== '') {
+        ops.push({ kind: 'text', x: cx, y: baselineY, text: text, font: font, fill: fill });
+      }
+      cx += pngMeasure(ctx, text, font);
+      if (j < line.length) {
+        cx += pngMeasure(ctx, ' ', pngFont(fontSize, line[j].bold));
+      }
+      i = j;
+    }
+  }
+  // Lay out the summary into draw ops (rects + texts with absolute
+  // positions) and the total height in logical pixels. The background
+  // and header-band rects are prepended once the height is known.
+  function buildSummaryPngOps(ctx, title, lines, date) {
+    var ops = [];
+    var blocks = parseSummaryLines(lines);
+    var i, j, r, row, labelLines, valueLines, labelW, valueMaxW, rowH, w;
+    var paraLines, runs, wrapped, li, baselineY;
+    // Header text (navy band + ivory page rects prepended at the end).
+    ops.push({ kind: 'text', x: PNG_PAD_X, y: 62, text: 'MyMoneyDecoder',
+      font: pngFont(40, true), fill: PNG_WHITE });
+    ops.push({ kind: 'text', x: PNG_PAD_X, y: 94, text: 'Decode Money. Design Freedom.',
+      font: pngFont(20, false), fill: PNG_WHITE, alpha: 0.92 });
+    ops.push({ kind: 'text', x: PNG_PAD_X, y: 124, text: 'mymoneydecoder.com',
+      font: pngFont(17, false), fill: PNG_GOLD });
+    var y = PNG_HEADER_H + 36;
+    // Title + date.
+    ops.push({ kind: 'text', x: PNG_PAD_X, y: y + 34, text: title,
+      font: pngFont(34, true), fill: PNG_NAVY });
+    y += 46;
+    ops.push({ kind: 'text', x: PNG_PAD_X, y: y + 17, text: date,
+      font: pngFont(17, false), fill: PNG_SLATE });
+    y += 26;
+    y += 24;
+    for (i = 0; i < blocks.length; i++) {
+      var block = blocks[i];
+      if (block.kind === 'results') {
+        var hasRows = false;
+        for (j = 0; j < block.rows.length; j++) {
+          if (block.rows[j].label !== undefined) { hasRows = true; break; }
+        }
+        if (hasRows) {
+          var cardTop = y;
+          var cardOpIndex = ops.length;
+          var innerX = PNG_PAD_X + 24;
+          var innerRight = PNG_CONTENT_RIGHT - 24;
+          var innerW = innerRight - innerX;
+          y += 16;
+          for (r = 0; r < block.rows.length; r++) {
+            row = block.rows[r];
+            if (row.label !== undefined) {
+              labelLines = pngWrap(ctx, row.label, 20, true, 408);
+              labelW = 0;
+              for (j = 0; j < labelLines.length; j++) {
+                labelW = Math.max(labelW, pngMeasure(ctx, labelLines[j], pngFont(20, true)));
+              }
+              valueMaxW = Math.max(200, innerW - labelW - 24);
+              valueLines = pngWrap(ctx, row.value, 20, false, valueMaxW);
+              rowH = Math.max(labelLines.length, valueLines.length) * 30;
+              for (j = 0; j < labelLines.length; j++) {
+                if (labelLines[j] !== '') {
+                  ops.push({ kind: 'text', x: innerX, y: y + 20 + j * 30,
+                    text: labelLines[j], font: pngFont(20, true), fill: PNG_NAVY });
+                }
+              }
+              for (j = 0; j < valueLines.length; j++) {
+                if (valueLines[j] !== '') {
+                  w = pngMeasure(ctx, valueLines[j], pngFont(20, false));
+                  ops.push({ kind: 'text', x: innerRight - w, y: y + 20 + j * 30,
+                    text: valueLines[j], font: pngFont(20, false), fill: PNG_NAVY });
+                }
+              }
+              y += rowH;
+            } else {
+              paraLines = pngWrap(ctx, row.text, 20, false, innerW);
+              for (j = 0; j < paraLines.length; j++) {
+                if (paraLines[j] !== '') {
+                  ops.push({ kind: 'text', x: innerX, y: y + 20 + j * 30,
+                    text: paraLines[j], font: pngFont(20, false), fill: PNG_NAVY });
+                }
+              }
+              y += paraLines.length * 30;
+            }
+            if (r < block.rows.length - 1) {
+              y += 8;
+              ops.push({ kind: 'rect', x: innerX, y: y, w: innerW, h: 1, fill: PNG_SEPARATOR });
+              y += 8;
+            }
+          }
+          y += 16;
+          ops.splice(cardOpIndex, 0,
+            { kind: 'rect', x: PNG_PAD_X, y: cardTop, w: PNG_CONTENT_W, h: y - cardTop, fill: PNG_WHITE },
+            { kind: 'rect', x: PNG_PAD_X, y: cardTop, w: 6, h: y - cardTop, fill: PNG_GOLD });
+          y += 28;
+        } else {
+          for (j = 0; j < block.rows.length; j++) {
+            row = block.rows[j];
+            if (row.text === undefined || row.text === '') continue;
+            paraLines = pngWrap(ctx, row.text, 20, false, PNG_CONTENT_W);
+            for (var p = 0; p < paraLines.length; p++) {
+              if (paraLines[p] !== '') {
+                ops.push({ kind: 'text', x: PNG_PAD_X, y: y + 20 + p * 30,
+                  text: paraLines[p], font: pngFont(20, false), fill: PNG_NAVY });
+              }
+            }
+            y += paraLines.length * 30 + 6;
+          }
+          y += 28;
+        }
+        continue;
+      }
+      // Section.
+      if (block.heading) {
+        y += 12;
+        ops.push({ kind: 'text', x: PNG_PAD_X, y: y + 24, text: block.heading,
+          font: pngFont(24, true), fill: PNG_NAVY });
+        y += 34;
+      }
+      for (j = 0; j < block.items.length; j++) {
+        var item = block.items[j];
+        runs = item.label !== undefined
+          ? [{ text: item.label + ':', bold: true }, { text: ' ' + item.value, bold: false }]
+          : [{ text: item.text, bold: false }];
+        wrapped = pngWrapRich(ctx, runs, 19, PNG_CONTENT_W - 24);
+        for (li = 0; li < wrapped.length; li++) {
+          baselineY = y + 19 + li * 28;
+          if (li === 0) {
+            ops.push({ kind: 'text', x: PNG_PAD_X, y: baselineY, text: '•',
+              font: pngFont(19, false), fill: PNG_NAVY });
+          }
+          pngDrawRichLine(ctx, ops, wrapped[li], PNG_PAD_X + 24, baselineY, 19, PNG_NAVY);
+        }
+        y += wrapped.length * 28 + 8;
+      }
+      y += 20;
+    }
+    // Footer.
+    y += 32;
+    ops.push({ kind: 'rect', x: PNG_PAD_X, y: y, w: PNG_CONTENT_W, h: 1, fill: PNG_FOOTER_LINE });
+    y += 20;
+    var disclaimerLines = pngWrap(ctx, DISCLAIMER, 16, false, PNG_CONTENT_W);
+    for (i = 0; i < disclaimerLines.length; i++) {
+      if (disclaimerLines[i] !== '') {
+        ops.push({ kind: 'text', x: PNG_PAD_X, y: y + 16 + i * 24,
+          text: disclaimerLines[i], font: pngFont(16, false), fill: PNG_SLATE });
+      }
+    }
+    y += disclaimerLines.length * 24;
+    y += 10;
+    ops.push({ kind: 'text', x: PNG_PAD_X, y: y + 16,
+      text: 'Generated on ' + date + ' · mymoneydecoder.com',
+      font: pngFont(16, false), fill: PNG_SLATE });
+    y += 16;
+    y += 40;
+    ops.unshift(
+      { kind: 'rect', x: 0, y: 0, w: PNG_EXPORT_WIDTH, h: y, fill: PNG_IVORY },
+      { kind: 'rect', x: 0, y: 0, w: PNG_EXPORT_WIDTH, h: PNG_HEADER_H, fill: PNG_NAVY });
+    return { ops: ops, height: y };
+  }
+  // Render the summary onto a caller-supplied canvas at 2x scale.
+  // Returns false (never throws) when there is no 2D context.
+  function buildSummaryPng(title, lines, canvas) {
+    try {
+      if (!canvas || typeof canvas.getContext !== 'function') return false;
+      var measureCtx = canvas.getContext('2d');
+      if (!measureCtx) return false;
+      var date = new Date().toLocaleDateString('en-SG', {
+        day: 'numeric', month: 'long', year: 'numeric' });
+      var laid = buildSummaryPngOps(measureCtx, title, lines, date);
+      canvas.width = PNG_EXPORT_WIDTH * PNG_EXPORT_SCALE;
+      canvas.height = Math.ceil(laid.height) * PNG_EXPORT_SCALE;
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return false;
+      ctx.scale(PNG_EXPORT_SCALE, PNG_EXPORT_SCALE);
+      var i, op;
+      for (i = 0; i < laid.ops.length; i++) {
+        op = laid.ops[i];
+        if (op.kind === 'rect') {
+          ctx.fillStyle = op.fill;
+          ctx.fillRect(op.x, op.y, op.w, op.h);
+        } else {
+          ctx.font = op.font;
+          ctx.fillStyle = op.fill;
+          ctx.globalAlpha = op.alpha !== undefined ? op.alpha : 1;
+          ctx.fillText(op.text, op.x, op.y);
+          ctx.globalAlpha = 1;
+        }
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+  // Download the summary as a PNG file (same Blob + anchor pattern as
+  // downloadText). The filename is the HTML filename with .html → .png.
+  function downloadSummaryPng(title, lines, filename) {
+    return new Promise(function (resolve) {
+      try {
+        if (typeof document === 'undefined' || typeof Blob === 'undefined') {
+          resolve(false); return;
+        }
+        var canvas = document.createElement('canvas');
+        if (!buildSummaryPng(title, lines, canvas)) { resolve(false); return; }
+        if (typeof canvas.toBlob !== 'function') { resolve(false); return; }
+        canvas.toBlob(function (blob) {
+          try {
+            if (!blob) { resolve(false); return; }
+            if (typeof window === 'undefined') { resolve(false); return; }
+            var pngName = filename.replace(/\.html$/, '.png');
+            var url = window.URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = pngName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.setTimeout(function () { window.URL.revokeObjectURL(url); }, 500);
+            resolve(true);
+          } catch (e) { resolve(false); }
+        }, 'image/png');
+      } catch (e) { resolve(false); }
+    });
+  }
   // Plain static-page download: build the text in JS, Blob + temp anchor.
   function downloadText(filename, text, mime) {
     try {
@@ -440,6 +768,14 @@
       var text = buildSummaryText(ex.title, ex.lines);
       copyText(text).then(function (ok) {
         showNote(note, ok ? 'Copied ✓' : 'Copy failed — select the text manually.', !ok);
+      });
+    });
+    var png = document.getElementById('export-png');
+    if (png) png.addEventListener('click', function () {
+      var ex = buildExport();
+      if (!ex) return;
+      downloadSummaryPng(ex.title, ex.lines, ex.filename).then(function (ok) {
+        showNote(note, ok ? 'Downloaded ✓' : 'Download did not start — try Download instead.', !ok);
       });
     });
   }
@@ -627,6 +963,7 @@
     attachFieldClear: attachFieldClear,
     clearPage: clearPage, DISCLAIMER: DISCLAIMER,
     buildSummaryText: buildSummaryText, buildSummaryHtml: buildSummaryHtml,
+    buildSummaryPng: buildSummaryPng, downloadSummaryPng: downloadSummaryPng,
     downloadText: downloadText,
     copyText: copyText, showNote: showNote, wireExport: wireExport,
     donut: donut, barRows: barRows, lineChart: lineChart };
