@@ -44,9 +44,9 @@ p { margin: 0 0 0.8em; }
 .nav-inner { max-width: 1152px; margin: 0 auto; height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 16px; }
 @media (min-width: 640px) { .nav-inner { padding: 0 24px; } }
 .brand { display: flex; align-items: center; text-decoration: none; flex-shrink: 0; }
-.brand img { display: block; width: auto; }
-.brand-full { height: 48px; }
-.brand-mark { height: 36px; display: none; }
+.brand img { width: auto; }
+.brand-full { display: block; height: 48px; }
+.brand-mark { display: none; height: 36px; }
 @media (max-width: 767px) { .brand-full { display: none; } .brand-mark { display: block; } }
 .nav-links { display: none; align-items: center; gap: 28px; }
 @media (min-width: 768px) { .nav-links { display: flex; } }
