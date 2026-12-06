@@ -95,7 +95,7 @@
         <div class="field"><label>Monthly savings (S$)</label><input id="in-savings" type="text" inputmode="decimal" min="0" step="100" value="3000"></div>
       </div>
       <div class="input-row">
-        <div class="field"><label>Real return assumption (%/yr) <span class="hint">your assumption, after inflation — change it to test the plan</span></label><input id="in-return" type="text" inputmode="decimal" min="-5" max="15" step="0.5" value="5"></div>
+        <div class="field"><label>Real return assumption (%/yr) <span class="tip-wrap"><button type="button" class="tip" aria-expanded="false" aria-label="What is the real return?">?</button><span class="tip-pop" role="tooltip" hidden>Your return after inflation \u2014 the growth your portfolio is assumed to earn in today\u2019s dollars. Change it to test the plan.</span></span> <span class="hint">your assumption, after inflation — change it to test the plan</span></label><input id="in-return" type="text" inputmode="decimal" min="-5" max="15" step="0.5" value="5"></div>
         <div class="field" id="field-target-age" hidden><label>Target retirement age <span class="hint">for Coast FIRE</span></label><input id="in-target-age" type="number" min="30" max="80" step="1" value="60"></div>
         <div class="field" id="field-parttime" hidden><label>Part-time income (S$/mo) <span class="hint">for Barista FIRE</span></label><input id="in-parttime" type="text" inputmode="decimal" min="0" step="100" value="2000"></div>
         <div class="field" id="field-target-income" hidden><label>Target monthly passive income (S$) <span class="hint">for Income-based FIRE</span></label><input id="in-target-income" type="text" inputmode="decimal" min="0" step="500" value="5000"></div>
@@ -103,21 +103,21 @@
       <button class="advanced-toggle" id="adv-toggle" type="button">+ Advanced assumptions</button>
       <div id="advanced" hidden>
         <div class="input-row">
-          <div class="field"><label>Withdrawal rate (%) <span class="hint">the 4% rule is the default</span></label><input id="in-wr" type="text" inputmode="decimal" min="1" max="10" step="0.25" value="4"></div>
+          <div class="field"><label>Withdrawal rate (%) <span class="tip-wrap"><button type="button" class="tip" aria-expanded="false" aria-label="What is the withdrawal rate?">?</button><span class="tip-pop" role="tooltip" hidden>The share of your portfolio you draw each year in retirement. The 4% rule is the usual starting point \u2014 S$1,500,000 funds S$60,000 a year. A lower rate means a larger FIRE number.</span></span> <span class="hint">the 4% rule is the default</span></label><input id="in-wr" type="text" inputmode="decimal" min="1" max="10" step="0.25" value="4"></div>
         </div>
       </div>
     </section>
 
     <section class="card">
       <p class="step-label">Step 3 — Your results</p>
-      <p class="small">Your FIRE number</p>
+      <p class="small">Your FIRE number <span class="tip-wrap"><button type="button" class="tip" aria-expanded="false" aria-label="What is the FIRE number?">?</button><span class="tip-pop" role="tooltip" hidden>Your annual expenses divided by your withdrawal rate \u2014 the portfolio size at which your investments could cover your spending.</span></span></p>
       <p class="big-number" id="out-fire-number">—</p>
       <div class="result-grid" style="margin-top:14px">
         <div class="stat"><div class="k">Earliest FIRE age</div><div class="v" id="out-fire-age">—</div></div>
         <div class="stat"><div class="k">Freedom gap</div><div class="v" id="out-gap">—</div></div>
-        <div class="stat"><div class="k">Passive income coverage</div><div class="v" id="out-coverage">—</div></div>
+        <div class="stat"><div class="k">Passive income coverage</div><div class="v" id="out-coverage">—</div><div class="bar-track cov-bar" id="out-coverage-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Passive income coverage"><div class="bar-fill green" style="width:0%"></div></div></div>
         <div class="stat"><div class="k">Portfolio longevity</div><div class="v" id="out-longevity">—</div></div>
-        <div class="stat"><div class="k">Coast number (by target age)</div><div class="v" id="out-coast">—</div></div>
+        <div class="stat"><div class="k">Coast number (by target age) <span class="tip-wrap"><button type="button" class="tip" aria-expanded="false" aria-label="What is the coast number?">?</button><span class="tip-pop" role="tooltip" hidden>What you need today so compounding alone reaches your FIRE number by your target age, with no further contributions.</span></span></div><div class="v" id="out-coast">—</div></div>
       </div>
       <h3>Your path to FIRE</h3>
       <div id="chart"></div>
@@ -221,6 +221,7 @@
     var cov = document.getElementById('out-coverage');
     MMDApp.tweenNumber(cov, r.coverage, function (v) { return MMDApp.fmtPct(v, 0); });
     cov.className = 'v ' + (r.coverage >= 1 ? 'good' : '');
+    MMDApp.setProgress(document.getElementById('out-coverage-bar'), r.coverage);
     document.getElementById('out-longevity').textContent = MMDApp.fmtYears(r.longevityYears);
     MMDApp.tweenNumber(document.getElementById('out-coast'), r.coastNumber, MMDApp.fmtSGD);
     var pts = r.projection.map(function (p) { return { x: p.year, y: p.value }; });

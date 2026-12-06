@@ -81,7 +81,7 @@
         <div class="field"><label>Stocks, ETFs, bonds &amp; funds (S$)</label><input id="in-investments" type="text" inputmode="decimal" min="0" step="1000" value="200000"></div>
       </div>
       <div class="input-row">
-        <div class="field"><label>CPF balances (S$)</label><input id="in-cpf" type="text" inputmode="decimal" min="0" step="1000" value="150000"></div>
+        <div class="field"><label>CPF balances (S$) <span class="tip-wrap"><button type="button" class="tip" aria-expanded="false" aria-label="What is CPF?">?</button><span class="tip-pop" role="tooltip" hidden>Your Ordinary, Special and MediSave balances combined. CPF counts toward your net worth, but not toward investable wealth \u2014 it is set aside for retirement.</span></span></label><input id="in-cpf" type="text" inputmode="decimal" min="0" step="1000" value="150000"></div>
         <div class="field"><label>Property value (S$)</label><input id="in-property" type="text" inputmode="decimal" min="0" step="1000" value="800000"></div>
       </div>
       <div class="input-row">
@@ -95,11 +95,11 @@
       <p class="small">Total net worth</p>
       <p class="big-number" id="out-total">S$0</p>
       <div class="result-grid" style="margin-top:14px">
-        <div class="stat"><div class="k">Investable net worth</div><div class="v" id="out-investable">S$0</div></div>
+        <div class="stat"><div class="k">Investable net worth <span class="tip-wrap"><button type="button" class="tip" aria-expanded="false" aria-label="What is investable net worth?">?</button><span class="tip-pop" role="tooltip" hidden>Cash + investments. It excludes CPF and property, which are not readily deployable.</span></span></div><div class="v" id="out-investable">S$0</div></div>
         <div class="stat"><div class="k">Liquid assets</div><div class="v" id="out-liquid">S$0</div></div>
         <div class="stat"><div class="k">Gross assets</div><div class="v" id="out-gross">S$0</div></div>
         <div class="stat"><div class="k">Total liabilities</div><div class="v" id="out-liab">S$0</div></div>
-        <div class="stat"><div class="k">Debt-to-asset ratio</div><div class="v" id="out-dta">—</div></div>
+        <div class="stat"><div class="k">Debt-to-asset ratio <span class="tip-wrap"><button type="button" class="tip" aria-expanded="false" aria-label="What is the debt-to-asset ratio?">?</button><span class="tip-pop" role="tooltip" hidden>Total liabilities divided by gross assets \u2014 the share of what you own that is owed to others.</span></span></div><div class="v" id="out-dta">—</div></div>
       </div>
       <h3>Wealth composition</h3>
       <div id="donut"></div>

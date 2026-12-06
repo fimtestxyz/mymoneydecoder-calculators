@@ -35,6 +35,13 @@ Career Freedom, Family Wealth Planner.
 - Methodology + assumptions visible on every calculator; results explain
   what they mean in plain language.
 - Visual results: bar/donut allocation, scenario comparison, projection chart.
+- Shared interface (2.0 spec §6E): key terms are explained the same way on
+  every calculator — a "?" button next to the term, opening on hover/focus/
+  tap and closing on Escape (`app.js` initTips, `.tip` in styles.css).
+  "How far along" figures (FIRE / passive-income coverage) are shown as a
+  labelled progress bar as well as a percentage (`app.js` setProgress on
+  the existing `.bar-track` / `.bar-fill`); a figure that cannot be
+  calculated hides the bar instead of showing 0%.
 - Save/export: results can be copied; no account needed.
 - Calculators talk to each other through a shared data model: portfolio
   value, monthly expenses, age, savings entered once, pre-filled everywhere.

@@ -78,11 +78,11 @@
       <p class="step-label">Step 1 — Your portfolio</p>
       <div class="input-row">
         <div class="field"><label>Portfolio value (S$)</label><input id="in-portfolio" type="text" inputmode="decimal" min="0" step="10000" value="2000000"></div>
-        <div class="field"><label>Expected annual distribution yield (%) <span class="hint">cash paid out per year, as % of portfolio</span></label><input id="in-yield" type="text" inputmode="decimal" min="0" max="30" step="0.1" value="8"></div>
+        <div class="field"><label>Expected annual distribution yield (%) <span class="tip-wrap"><button type="button" class="tip" aria-expanded="false" aria-label="What is the distribution yield?">?</button><span class="tip-pop" role="tooltip" hidden>The cash your portfolio pays out each year, as a percentage of its value. This is your assumption, not a forecast \u2014 no yield is guaranteed.</span></span> <span class="hint">cash paid out per year, as % of portfolio</span></label><input id="in-yield" type="text" inputmode="decimal" min="0" max="30" step="0.1" value="8"></div>
       </div>
       <p class="step-label">Step 2 — Your income assumptions</p>
       <div class="input-row">
-        <div class="field"><label>Return of capital (%) <span class="hint">share of distributions that is your own capital coming back, not genuine income</span></label><input id="in-roc" type="text" inputmode="decimal" min="0" max="100" step="1" value="0"></div>
+        <div class="field"><label>Return of capital (%) <span class="tip-wrap"><button type="button" class="tip" aria-expanded="false" aria-label="What is return of capital?">?</button><span class="tip-pop" role="tooltip" hidden>The share of distributions that is your own capital coming back, not genuine income. It is excluded from genuine income.</span></span> <span class="hint">share of distributions that is your own capital coming back, not genuine income</span></label><input id="in-roc" type="text" inputmode="decimal" min="0" max="100" step="1" value="0"></div>
         <div class="field"><label>Reinvestment (%) <span class="hint">share of distributions you reinvest instead of spending</span></label><input id="in-reinvest" type="text" inputmode="decimal" min="0" max="100" step="5" value="0"></div>
       </div>
       <button class="advanced-toggle" id="adv-toggle" type="button">+ Advanced assumptions</button>
@@ -101,9 +101,9 @@
       <div class="result-grid" style="margin-top:14px">
         <div class="stat"><div class="k">Annual distributions</div><div class="v" id="out-annual">—</div></div>
         <div class="stat"><div class="k">Monthly distributions</div><div class="v" id="out-monthly">—</div></div>
-        <div class="stat"><div class="k">Genuine annual income</div><div class="v good" id="out-genuine">—</div></div>
+        <div class="stat"><div class="k">Genuine annual income <span class="tip-wrap"><button type="button" class="tip" aria-expanded="false" aria-label="What is genuine income?">?</button><span class="tip-pop" role="tooltip" hidden>Distributions \u00d7 (1 \u2212 return-of-capital %): return of capital is your own money coming back, not profit.</span></span></div><div class="v good" id="out-genuine">—</div></div>
         <div class="stat"><div class="k">Genuine monthly income</div><div class="v good" id="out-genuine-mo">—</div></div>
-        <div class="stat"><div class="k">Income coverage of expenses</div><div class="v" id="out-coverage">—</div></div>
+        <div class="stat"><div class="k">Income coverage of expenses <span class="tip-wrap"><button type="button" class="tip" aria-expanded="false" aria-label="What is income coverage?">?</button><span class="tip-pop" role="tooltip" hidden>Genuine annual income divided by annual expenses \u2014 the share of your spending your portfolio income covers.</span></span></div><div class="v" id="out-coverage">—</div><div class="bar-track cov-bar" id="out-coverage-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Income coverage of expenses"><div class="bar-fill green" style="width:0%"></div></div></div>
       </div>
       <h3>10-year reinvestment projection</h3>
       <div id="projection-bars"></div>
@@ -178,6 +178,7 @@
     if (r.coverage === null) cov.textContent = 'Enter expenses';
     else MMDApp.tweenNumber(cov, r.coverage, function (v) { return MMDApp.fmtPct(v, 0); });
     cov.className = 'v ' + (r.coverage === null ? '' : r.coverage >= 1 ? 'good' : 'bad');
+    MMDApp.setProgress(document.getElementById('out-coverage-bar'), r.coverage);
     MMDApp.barRows(document.getElementById('projection-bars'),
       r.projection.map(function (p) {
         return { label: 'Year ' + p.year, value: p.portfolio,
