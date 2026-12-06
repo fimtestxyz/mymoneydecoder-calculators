@@ -1143,6 +1143,49 @@
     }
   }
 
+  // ---- tooltips (shared explainer pattern, mirrors the main site) ------
+  // A term gets a "?" button (.tip) followed by its explanation
+  // (.tip-pop, role="tooltip"). Opens on hover/focus, toggles on tap or
+  // click, closes on Escape or when focus leaves. Closed by default, so
+  // the explanation never clutters the page until the reader asks for it.
+  function initTips() {
+    document.querySelectorAll('.tip').forEach(function (btn) {
+      var pop = btn.nextElementSibling;
+      if (!pop || !pop.classList.contains('tip-pop')) return;
+      if (!pop.id) pop.id = 'tip-' + Math.random().toString(36).slice(2, 8);
+      function setOpen(open) {
+        pop.hidden = !open;
+        btn.setAttribute('aria-expanded', String(open));
+        if (open) btn.setAttribute('aria-describedby', pop.id);
+        else btn.removeAttribute('aria-describedby');
+      }
+      btn.addEventListener('click', function () { setOpen(pop.hidden); });
+      btn.addEventListener('mouseenter', function () { setOpen(true); });
+      btn.addEventListener('mouseleave', function () { setOpen(false); });
+      btn.addEventListener('focus', function () { setOpen(true); });
+      btn.addEventListener('blur', function () { setOpen(false); });
+      btn.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    });
+  }
+
+  // ---- progress bars (shared "how far along" figure) -------------------
+  // barEl is the [role="progressbar"] wrapper (the existing .bar-track);
+  // its .bar-fill child is sized to the ratio (a fraction, capped at
+  // 100%). A null ratio hides the bar — a missing figure is never shown
+  // as 0%. The percentage itself stays in the stat text next to it.
+  function setProgress(barEl, ratio) {
+    if (!barEl) return;
+    if (ratio === null || ratio === undefined || !Number.isFinite(ratio)) {
+      barEl.hidden = true;
+      return;
+    }
+    barEl.hidden = false;
+    var pct = Math.min(100, Math.max(0, Math.round(ratio * 100)));
+    var fill = barEl.querySelector('.bar-fill');
+    if (fill) fill.style.width = pct + '%';
+    barEl.setAttribute('aria-valuenow', String(pct));
+  }
+
   // ---- consent UI --------------------------------------------------------
   function refreshConsentUI() {
     var on = isConsented();
@@ -1174,6 +1217,7 @@
     wireConsentUI();
     initNav();
     initReveal();
+    initTips();
   });
 
   root.MMDApp = { get: get, set: set, remove: remove, clearAll: clearAll,
@@ -1190,5 +1234,6 @@
     donut: donut, barRows: barRows, lineChart: lineChart,
     tweenNumber: tweenNumber, countUpOnView: countUpOnView,
     initReveal: initReveal, revealNow: revealNow,
+    initTips: initTips, setProgress: setProgress,
     prefersReducedMotion: prefersReducedMotion };
 })(typeof window !== 'undefined' ? window : globalThis);

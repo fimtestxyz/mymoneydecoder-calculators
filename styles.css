@@ -262,3 +262,22 @@ p { margin: 0 0 0.8em; }
   .wrap p a::after, .wrap li a::after, .site-footer a::after { transition: none; }
   .chart-line { transition: none; }
 }
+
+/* Tooltips + progress bars — shared calculator pattern (2.0 spec §6E).
+   A term gets a "?" button (.tip) next to it; the explanation (.tip-pop)
+   sits above the page until asked for. The coverage bar reuses the
+   existing .bar-track / .bar-fill from the projection bars. */
+.tip-wrap { position: relative; display: inline-block; }
+.tip { display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; margin-left: 4px; padding: 0;
+  border: 1px solid var(--green); border-radius: 50%; background: #fff;
+  color: var(--green); font-size: 12px; font-weight: 800; line-height: 1;
+  cursor: pointer; vertical-align: middle; }
+.tip:hover, .tip:focus-visible { background: var(--green); color: #fff;
+  outline: none; }
+.tip-pop { position: absolute; left: 0; top: calc(100% + 8px); z-index: 10;
+  width: 260px; max-width: 80vw; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+  color: var(--ink-soft); font-size: 0.86rem; font-weight: 400;
+  line-height: 1.5; box-shadow: var(--shadow); text-align: left; }
+.cov-bar { margin-top: 10px; }
